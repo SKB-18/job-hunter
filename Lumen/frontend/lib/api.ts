@@ -236,7 +236,7 @@ export async function buildAllResumes(): Promise<{ message: string }> {
   return fetchJSON(`${BASE}/resumes/build-all`, { method: "POST" });
 }
 
-// ── Resume generation (lumen_bridge, Candidate rules) ──────────────────
+// ── Resume generation (lumen_bridge, candidate rules) ──────────────────
 // Builds run for minutes, so the API hands back a task id the UI polls.
 
 export interface MatchLineItem {

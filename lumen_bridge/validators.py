@@ -337,8 +337,8 @@ def validate_content(content: dict, job: dict | None = None,
         pos = str(e.get("position", "")).strip()
         if not pos:
             v.append(f"{company}: position title is empty.")
-        if company == "Pennsylvania State University" and "Research Assistant" not in pos:
-            v.append(f"Employer A title must keep 'Research Assistant'; got {pos!r}.")
+        if company == "Example University" and "Research Assistant" not in pos:
+            v.append(f"Example University title must keep 'Research Assistant'; got {pos!r}.")
         if company == "Perspect AI" and "Intern" not in pos:
             v.append(f"Perspect AI title must retain 'Intern'; got {pos!r}.")
         v += _bullet_violations(hl, f"{company} experience")
@@ -526,7 +526,7 @@ def validate_content(content: dict, job: dict | None = None,
                     )
                 elif d < FLOOR:
                     # A graduate project cannot predate graduate school. Anything
-                    # earlier also lands inside the full-time DISH role in India,
+                    # earlier also lands inside the full-time Employer B role in India,
                     # where a "Graduate systems project" label contradicts itself.
                     v.append(
                         f"Project '{name}': synthetic {field} {p.get(field)} is before the "
@@ -537,7 +537,7 @@ def validate_content(content: dict, job: dict | None = None,
                 elif d < FLOOR:
                     # A graduate project cannot predate graduate school, and
                     # anything before the M.S. start also collides with the
-                    # full-time DISH role.
+                    # full-time Employer B role.
                     v.append(
                         f"Project '{name}': synthetic {field} {p.get(field)} is before the "
                         f"{cfg.SYNTHETIC_DATE_FLOOR} floor, which is when the M.S. began. "
@@ -580,8 +580,8 @@ def validate_content(content: dict, job: dict | None = None,
         )
     # Even with distinct months, everything inside one semester still reads as a
     # single burst rather than a timeline. Four projects starting Sep, Oct, Nov
-    # and Dec 2024 satisfy "different months" while leaving the whole Employer A
-    # -> present span empty. So slice the window into as many equal parts as there are
+    # and Dec 2024 satisfy "different months" while leaving the whole Example University
+    # -> UF span empty. So slice the window into as many equal parts as there are
     # movable projects and require every slice to be used. Core projects are not
     # in `free` at all, so their locked dates are never moved to satisfy this.
     span_lo = _month_index(FLOOR)
@@ -603,7 +603,7 @@ def validate_content(content: dict, job: dict | None = None,
                 f"Movable-date projects are not spread evenly between the M.S. start "
                 f"({cfg.SYNTHETIC_DATE_FLOOR}) and {cfg.SYNTHETIC_DATE_CEILING}: nothing "
                 f"starts in {', '.join(empty)}. Move a project into each empty window so "
-                "the timeline runs from Employer A through the present role instead of bunching into "
+                "the timeline runs from Example University through UF instead of bunching into "
                 "one semester. Do NOT touch the locked core project dates."
             )
 
@@ -844,6 +844,11 @@ def _bullet_violations(highlights: list, where: str) -> list[str]:
             )
         if len(text.split()) < 8:
             v.append(f"{label} is a stub ({len(text.split())} words): {text}")
+        # No upper word limit here on purpose. Whether a long bullet is a dump
+        # or a genuinely dense mechanism depends on whether the detail is
+        # load-bearing, which a word count cannot see. Length is guided in the
+        # prompt instead. The stub floor stays: an eight-word bullet is empty
+        # under any reading, which is what makes it safe to check with a number.
     return v
 
 

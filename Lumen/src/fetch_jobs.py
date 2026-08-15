@@ -1548,6 +1548,7 @@ def fetch_all():
         try:
             reachable = (_flt.is_entry_level(title, desc)
                          and not _flt.requires_phd_only(title, desc)
+                         and not _flt.is_not_full_time(title, desc)
                          and not _flt.requires_no_sponsorship(title, desc))
         except Exception:
             reachable = True

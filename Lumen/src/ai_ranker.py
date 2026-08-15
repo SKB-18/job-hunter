@@ -3,6 +3,7 @@ ai_ranker.py
 Scores the latest batch of jobs against the candidate profile using Azure OpenAI.
 Writes ai_score + ai_reason back to SQLite and dumps top-N to top25_jobs.json.
 """
+import functools
 import json
 import os
 import random
@@ -335,6 +336,29 @@ def _affected_since(stored_version: int) -> set:
     return changed
 
 
+@functools.lru_cache(maxsize=1)
+def _resume_backed_urls() -> frozenset:
+    """URLs a resume has already been built for. Cached - read once per run."""
+    try:
+        from lumen_bridge import store as bridge_store
+        return frozenset(
+            r["url"] for r in bridge_store.list_resumes(100000) if r.get("url")
+        )
+    except Exception:  # noqa: BLE001 - ranking must not fail on the bridge
+        return frozenset()
+
+
+def _has_resume(url: str | None) -> bool:
+    """True when this posting already has a resume on disk.
+
+    Such a job is never barred by a re-judge. The verdict that mattered was the
+    one in force when the resume was written; overturning it later deletes the
+    lead and refunds nothing. A rule correction changes what gets BUILT next,
+    it does not reach back and invalidate finished work.
+    """
+    return bool(url) and url in _resume_backed_urls()
+
+
 def store_verdict(conn: sqlite3.Connection, job: dict) -> str:
     """Write one scored job's verdict. Returns 'barred', 'reinstated' or ''.
 
@@ -366,7 +390,7 @@ def store_verdict(conn: sqlite3.Connection, job: dict) -> str:
     # top-pick selection all honour it. Writing it here means a leak the
     # deterministic filters missed is corrected by the model's own verdict
     # without a second pass or a new rule.
-    if flags:
+    if flags and not _has_resume(job.get("url")):
         conn.execute("UPDATE jobs SET dismissed = 1 WHERE id = ?", (job["id"],))
         return "barred"
     if (prior and prior["dismissed"] and prior["flags"]

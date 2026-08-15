@@ -39,6 +39,19 @@ def client():
         azure_endpoint=s["endpoint"],
         api_key=s["api_key"],
         api_version=s["api_version"],
+        # BOTH of these matter, and neither was set.
+        #
+        # The SDK defaults to a 600s timeout with 2 internal retries, so one
+        # call could block for 30 minutes; _create then retries it 6 times, and
+        # a build makes several calls. A backlog run stalled for 6 hours 11
+        # minutes on a single job with no log output at all - chunks 1 and 2 had
+        # run at 51-57 resumes/hour, chunk 3's three jobs took 371 minutes.
+        #
+        # max_retries=0 because the retry policy lives in _create, which knows
+        # what is transient and jitters its backoff. Two retry loops multiply
+        # instead of adding, and the inner one is invisible from here.
+        timeout=REQUEST_TIMEOUT_S,
+        max_retries=0,
     )
     _deployment = s["deployment"]
     return _client, _deployment
@@ -57,6 +70,13 @@ def _strip_fences(raw: str) -> str:
 _RATE_LIMIT_ATTEMPTS = 6
 _BACKOFF_BASE = 3.0
 _BACKOFF_CAP = 90.0
+
+# Ceiling on ONE request. Generous against a normal call - a build's calls run
+# one to three minutes - but finite, which is the point: a hung connection has
+# to surface as a retryable error rather than as a batch that appears to be
+# working. With max_retries=0 on the client, the worst case for a single call is
+# this times _RATE_LIMIT_ATTEMPTS, and a timeout is transient so it retries.
+REQUEST_TIMEOUT_S = 420.0
 
 
 def _is_transient(exc: Exception) -> bool:

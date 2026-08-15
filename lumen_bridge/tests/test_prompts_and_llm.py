@@ -27,16 +27,16 @@ def tailor() -> str:
     "2026-01",                          # synthetic date ceiling
     "Research Assistant",               # Employer A title lock
     "Intern",                           # Perspect title lock
-    "7M+ users",                        # DISH scope anchor
-    "OWNERSHIP LOCK",                   # DISH ownership
+    "7M+ users",                        # Employer B scope anchor
+    "OWNERSHIP LOCK",                   # Employer B ownership
 ])
 def test_rulebook_reaches_the_model(tailor, rule):
     assert rule in tailor
 
 
 def test_all_four_experiences_are_described(tailor):
-    for company in ("Example University", "Pennsylvania State University",
-                    "DISH Network Technologies", "Perspect AI"):
+    for company in ("Example University", "Example University",
+                    "Employer B", "Perspect AI"):
         assert company in tailor
 
 

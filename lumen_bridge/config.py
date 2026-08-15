@@ -233,6 +233,13 @@ PROJECT_TECH_MIN = 5
 # compose a project on the JD's own stack instead.
 ALIGNED_JD_TECH_MIN = 2
 
+# ── Keyword density ─────────────────────────────────────────────────
+# No constants, on purpose. Density and repetition are judgement calls the
+# model makes in context; the rule lives in prompts.py under "KEYWORD DENSITY".
+# Thresholds were tried here and deleted - they fought good bullets, because a
+# number cannot see whether a repeated term is true or whether a long line is
+# load-bearing.
+
 # ── Reusing the resumes already in this workspace ───────────────────
 # There are hundreds of hand-tuned role resumes here. Citing the closest ones in
 # the prompt keeps wording consistent with what has already been shipped, and
@@ -270,9 +277,9 @@ CORE_BULLETS = (5, 6)
 ALIGNED_BULLETS = (5, 6)
 EXPERIENCE_BULLETS = (4, 5)
 # Synthetic project dates live inside a window, not just under a ceiling. The
-# floor is when the M.S. actually began (Employer A, Aug 2024): a graduate
+# floor is when the M.S. actually began (Example University, Aug 2024): a graduate
 # project cannot predate graduate school, and anything earlier lands inside the
-# full-time DISH role in India, where a "Graduate systems project" is a
+# full-time Employer B role in India, where a "Graduate systems project" is a
 # contradiction the reader will notice. Only synthetics are bounded - real pool
 # projects carry locked dates and are exempt, so a genuine undergrad project can
 # still be added to the pool with its true dates.

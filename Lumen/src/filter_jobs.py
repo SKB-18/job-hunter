@@ -550,6 +550,10 @@ def requires_no_sponsorship(title: str, description: str) -> bool:
 
 _PHD_MENTION = re.compile(r"\bph\.?\s?d\.?\b|\bdoctoral\b|\bdoctorate\b", re.I)
 
+# Doctoral roles that never spell out "PhD" in the title. A postdoc by
+# definition follows a doctorate, so the title alone is the disqualifier.
+_POSTDOC_TITLE = re.compile(r"\bpost[\s-]?doc(?:toral)?\b", re.I)
+
 # A PhD named alongside a lesser degree, or hedged, is reachable with a master's.
 _PHD_SOFTENED = re.compile(
     r"(?:"
@@ -573,6 +577,58 @@ _PHD_REQUIRED = re.compile(
     r")",
     re.I,
 )
+
+
+# ── employment type ─────────────────────────────────────────────────
+# Full-time is the target. Contract roles are kept - they are full-time hours
+# and a real route in - but internships, co-ops and part-time student jobs are
+# not what this search is for, and a resume built for one is wasted quota.
+#
+# Part-time and student work are the bar; "contract", "W2" and "C2C" are NOT,
+# which is why they are absent here. Two postings on the board were part-time
+# student worker roles ("Part-Time Student Worker - Hardware Software
+# Integration Engineer") and there was no check of any kind to catch them.
+_NON_FULLTIME_TITLE = re.compile(
+    r"(?:"
+    r"\bintern(?:ship)?\b"
+    r"|\bco[\s-]?op\b"
+    r"|\bpart[\s-]?time\b"
+    r"|\bsummer\s+(?:analyst|associate|program)\b"
+    r"|\bstudent\s+(?:worker|assistant|trainee)\b"
+    r"|\bwork[\s-]study\b"
+    r"|\bapprentice(?:ship)?\b"
+    r"|\bfellow(?:ship)?\b"
+    r")",
+    re.I,
+)
+
+# "Internship" inside a body is usually the company describing its OTHER
+# programmes ("we also run a summer internship"), so the body is read only for
+# an explicit employment-type declaration.
+_NON_FULLTIME_DECLARED = re.compile(
+    r"(?:"
+    r"(?:employment|job|position|schedule)\s*type\s*:?\s*"
+    r"(?:is\s+)?(?:part[\s-]?time|intern(?:ship)?|co[\s-]?op|temporary)"
+    r"|\bthis\s+is\s+a\s+part[\s-]?time\s+(?:role|position|job)\b"
+    r"|\bhours\s*:?\s*(?:up\s+to\s+)?(?:1[0-9]|2[0-9])\s*hours?\s*(?:per|/)\s*week\b"
+    r")",
+    re.I,
+)
+
+
+def is_not_full_time(title: str, description: str = "") -> bool:
+    """True for internships, co-ops and part-time roles.
+
+    Contract and W2 postings deliberately return False: the candidate wants
+    full-time work, and a contract role is full-time work.
+    """
+    if _NON_FULLTIME_TITLE.search(title or ""):
+        # "Contract Student Worker ... (Full-time)" - an explicit full-time
+        # marker in the title beats the student-worker phrasing.
+        if re.search(r"\bfull[\s-]?time\b", title or "", re.I):
+            return False
+        return True
+    return bool(_NON_FULLTIME_DECLARED.search(description or ""))
 
 
 # ── security clearance ──────────────────────────────────────────────
@@ -669,15 +725,29 @@ def requires_phd_only(title: str, description: str) -> bool:
     Errs toward keeping. A job wrongly dropped here is invisible, whereas a job
     wrongly kept only costs one build.
     """
-    text = f"{title}\n{description}"
-    if not _PHD_MENTION.search(text):
-        return False
-    if _PHD_SOFTENED.search(text):
-        return False
-    # "PhD Software Engineer", "PhD Research Scientist" - the role itself is doctoral.
-    if _PHD_MENTION.search(title or ""):
+    # The TITLE decides on its own, before anything in the body is consulted.
+    #
+    # This check used to sit below the _PHD_SOFTENED test, which made it dead
+    # code: a body that mentioned "MS or PhD preferred" anywhere - a line most
+    # research postings carry - returned False and rescued a title that said
+    # PhD outright. All four PhD-titled postings in the store evaluated to
+    # False, and "PhD Machine Learning/AI Researcher" sat on the board.
+    #
+    # A hedge in the body cannot soften the name of the job. "Postdoctoral
+    # Researcher" is a doctoral role whatever its qualifications list says.
+    if _PHD_MENTION.search(title or "") or _POSTDOC_TITLE.search(title or ""):
         return True
-    return bool(_PHD_REQUIRED.search(description or ""))
+
+    # Body mentions are read from the REQUIRED section only. A doctorate named
+    # under "Preferred Qualifications" or "The Extras That Set You Apart" is a
+    # nice-to-have, and one named in company boilerplate is not a requirement at
+    # all - MeshyAI's posting scored as PhD-gated on its founder's biography.
+    required = _required_section(description or "")
+    if not _PHD_MENTION.search(required):
+        return False
+    if _PHD_SOFTENED.search(required):
+        return False
+    return bool(_PHD_REQUIRED.search(required))
 
 # US state abbreviations — catches "Columbus, OH", "Chicago, IL" etc.
 # Case-insensitive: callers lowercase the location before checking it, and an
@@ -1428,6 +1498,10 @@ def filter_jobs():
 
         if requires_phd_only(title, description):
             reasons["phd_only"] += 1
+            continue
+
+        if is_not_full_time(title, description):
+            reasons["not_full_time"] += 1
             continue
 
         # A clearance requires US citizenship, so this is an absolute bar for an

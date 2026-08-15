@@ -77,13 +77,13 @@ VALID_CONTENT = {
             "Adding dataset-version comparison and drift detection against prior approved **partition**s, cutting repetitive manual EDA time by about **50-60%** on 100k-row datasets processed in under **5 minutes**.",
             "Prototyping an **LLM**-assisted **RAG** summary layer over profiling reports with cached **embedding** indexes, cutting analyst review time on weekly governance reports by about **40%**.",
         ]),
-        _exp("Pennsylvania State University", "Research Assistant - Applied ML", [
+        _exp("Example University", "Research Assistant - Applied ML", [
             "Developed **Python** data pipelines with **pandas**, **NumPy**, and typed **schema** validation that converted raw experimental records into reproducible feature tables.",
             "Trained models with stratified cross-validation; held-out **ROC-AUC improved from 0.76 to 0.81** after leakage fixes and feature cleanup across the corpus.",
             "Parallelized feature transforms with an **8-worker** process pool, cutting full-corpus reprocessing from about **2.5 hours to 40 minutes** on the same hardware.",
             "Pinned seeds, dataset hashes, and **pytest** fixtures, reproducing **30/30** sampled runs while reducing failed overnight jobs from about **8 per week to 1-2**.",
         ]),
-        _exp("DISH Network Technologies", "Software Engineer - Backend and Performance", [
+        _exp("Employer B", "Software Engineer - Backend and Performance", [
             "Developed **Java/Spring Boot REST APIs** with **MySQL** and **DynamoDB** persistence for payment and eligibility workflows serving **7M+ users** at **99.9% uptime**.",
             "Profiled APM histograms and **SQL EXPLAIN** plans, reducing targeted p95 latency from about **210ms to 170ms** and raising sustained throughput by **14%** through index tuning.",
             "Isolated thread-pool saturation, **timeout** cascades, and downstream **throttle** regressions with structured logs and correlation IDs, cutting median restore time from **25 to 10 minutes**.",

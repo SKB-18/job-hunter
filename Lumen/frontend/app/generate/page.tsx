@@ -388,8 +388,7 @@ export default function GenerateResumePage() {
         <h1 className="text-3xl font-bold gradient-text">Generate Resume</h1>
         <p className="text-sm text-text-muted mt-1">
           Paste a job description and build against the workspace rulebook. Once
-          the resume exists, hand it a senior recruiter assessment to revise in
-          place.
+          the resume exists, feed it improvements to revise in place.
         </p>
       </div>
 
@@ -416,7 +415,7 @@ export default function GenerateResumePage() {
           is open once the data it needs exists, never merely because you have
           visited it. */}
       <div className="flex items-center gap-3">
-        {(["Paste JD", "Review & Build", "Recruiter Assessment"] as const).map(
+        {(["Paste JD", "Review & Build", "Improvements"] as const).map(
           (label, i) => {
             const n = (i + 1) as 1 | 2 | 3;
             const reachable =
@@ -714,7 +713,7 @@ export default function GenerateResumePage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-sm">
               <Terminal className="h-4 w-4 text-primary-light" />
-              {task.kind === "revise" ? "Applying assessment" : "Building resume"}
+              {task.kind === "revise" ? "Applying improvements" : "Building resume"}
               {attached && (
                 <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px]
                                  font-medium text-amber-700">
@@ -879,19 +878,19 @@ export default function GenerateResumePage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <ClipboardCheck className="h-5 w-5 text-primary-light" />
-                Senior Recruiter Assessment
+                Improvements
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <ol className="space-y-1 text-xs text-text-muted list-decimal pl-4">
-                <li>Open the PDF above and copy the review packet.</li>
+                <li>Copy the pros &amp; gaps above, or the fuller review packet.</li>
                 <li>
-                  Paste it into Claude Code and ask for a senior recruiter
-                  assessment, walked line by line against the JD.
+                  Paste it into another model with the resume YAML and ask it to
+                  act as a senior recruiter, walking the JD line by line.
                 </li>
                 <li>
-                  Paste that assessment below and rebuild. Repeat until the match
-                  clears {floor}% — {target}% is the target.
+                  Paste the improvements it returns below and rebuild. Repeat
+                  until the match clears {floor}% — {target}% is the target.
                 </li>
               </ol>
               <p className="text-xs text-text-muted">
@@ -922,7 +921,7 @@ export default function GenerateResumePage() {
                 placeholder={
                   "e.g.\n- Summary undersells the distributed-systems angle the JD leads with.\n" +
                   "- Kubernetes is in Skills but no bullet backs it — substantiate or drop.\n" +
-                  "- DISH bullet 2 buries the p95 result; lead with the measurement.\n" +
+                  "- Employer B bullet 2 buries the p95 result; lead with the measurement.\n" +
                   "- Nothing evidences on-call or production incident response."
                 }
                 value={assessment}
@@ -948,7 +947,7 @@ export default function GenerateResumePage() {
                   ) : (
                     <>
                       <RefreshCw className="mr-2 h-4 w-4" />
-                      Apply Assessment &amp; Rebuild
+                      Apply Improvements &amp; Rebuild
                     </>
                   )}
                 </Button>
@@ -1058,7 +1057,7 @@ function ResultSummary({
             </p>
             {!revised && (
               <p className="text-xs text-text-muted mt-1">
-                first build — {target}% is the aim here; the recruiter assessment
+                first build — {target}% is the aim here; the improvements pass
                 is what lifts it past {shippingFloor}%
               </p>
             )}
@@ -1115,6 +1114,66 @@ function ResultSummary({
                 <li key={i}>• {o}</li>
               ))}
             </ul>
+          </div>
+        )}
+
+        {/* Pros and gaps from this build, with a one-click copy.
+            This is what goes to the outside model - prompted to act as a senior
+            recruiter - whose reply is pasted into Improvements below. Without it
+            the only way to see why the match landed where it did was to open the
+            review packet, which is a bigger document aimed at a different job. */}
+        {result.assessment && (
+          <div className="space-y-2 rounded-lg border border-border px-3 py-2">
+            {result.assessment.strengths?.length > 0 && (
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-500">
+                  Pros
+                </p>
+                <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-text-muted">
+                  {result.assessment.strengths.map((s, i) => (
+                    <li key={i}>{s}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {result.assessment.gaps?.length > 0 && (
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-500">
+                  Gaps
+                </p>
+                <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-text-muted">
+                  {result.assessment.gaps.map((g, i) => (
+                    <li key={i}>
+                      <span className="text-text-secondary">{g.gap}</span>
+                      {g.fix && <span> — {g.fix}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <Button
+              variant="ghost"
+              className="h-6 text-[11px]"
+              onClick={() => {
+                const a = result.assessment;
+                void navigator.clipboard.writeText(
+                  [
+                    `Match: ${result.match_score.toFixed(0)}%`,
+                    a.strengths?.length
+                      ? `\nPros:\n${a.strengths.map((s) => `- ${s}`).join("\n")}`
+                      : "",
+                    a.gaps?.length
+                      ? `\nGaps:\n${a.gaps
+                          .map((g) => `- ${g.gap}${g.fix ? ` (fix: ${g.fix})` : ""}`)
+                          .join("\n")}`
+                      : "",
+                  ].join("\n"),
+                );
+              }}
+            >
+              <ClipboardCopy className="mr-1 h-3 w-3" />
+              Copy pros &amp; gaps
+            </Button>
           </div>
         )}
 

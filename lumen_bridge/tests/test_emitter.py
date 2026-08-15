@@ -55,11 +55,11 @@ def test_experience_companies_and_dates_come_from_the_workspace(doc):
 def test_model_cannot_override_locked_dates():
     """Even if the model invents dates for an employer, the emitter ignores them."""
     c = fx.mutate(lambda c: c["experience"][2].update(
-        start_date="2019-01", end_date="2030-01", company="DISH Network Technologies"))
+        start_date="2019-01", end_date="2030-01", company="Employer B"))
     doc = yaml.safe_load(emitter.build_yaml(c, fx.JOB, FONT, RATIO))
-    dish = next(e for e in doc["cv"]["sections"]["professional experience"]
-                if e["company"] == "DISH Network Technologies")
-    assert (str(dish["start_date"]), str(dish["end_date"])) == ("2023-07", "2024-08")
+    employer = next(e for e in doc["cv"]["sections"]["professional experience"]
+                if e["company"] == "Employer B")
+    assert (str(employer["start_date"]), str(employer["end_date"])) == ("2023-07", "2024-08")
 
 
 # ── achievements ────────────────────────────────────────────────────
@@ -151,9 +151,9 @@ def test_incomplete_content_still_renders_instead_of_crashing(missing):
 def test_colon_in_a_position_title_does_not_break_the_yaml():
     c = fx.mutate(lambda c: c["experience"][2].update(position="Engineer: Backend Systems"))
     doc = yaml.safe_load(emitter.build_yaml(c, fx.JOB, FONT, RATIO))
-    dish = next(e for e in doc["cv"]["sections"]["professional experience"]
-                if e["company"] == "DISH Network Technologies")
-    assert dish["position"] == "Engineer: Backend Systems"
+    employer = next(e for e in doc["cv"]["sections"]["professional experience"]
+                if e["company"] == "Employer B")
+    assert employer["position"] == "Engineer: Backend Systems"
 
 
 def test_colon_in_a_skills_label_does_not_break_the_yaml():

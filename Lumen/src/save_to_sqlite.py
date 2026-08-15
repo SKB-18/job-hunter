@@ -83,6 +83,19 @@ def init_db(conn: sqlite3.Connection):
     conn.commit()
 
 
+def _resume_backed_urls() -> set:
+    """URLs of every job a resume has already been built for.
+
+    Empty set when the bridge is absent - Lumen must run without it, and "no
+    resume store" means "nothing built yet", not an error.
+    """
+    try:
+        from lumen_bridge import store as bridge_store
+        return {r["url"] for r in bridge_store.list_resumes(100000) if r.get("url")}
+    except Exception:  # noqa: BLE001 - a save must never fail on the bridge
+        return set()
+
+
 def sweep_ineligible(conn: sqlite3.Connection) -> int:
     """Re-apply today's eligibility rules to jobs already in the table.
 
@@ -130,16 +143,32 @@ def sweep_ineligible(conn: sqlite3.Connection) -> int:
         "  AND LENGTH(TRIM(COALESCE(description, ''))) >= ?", (min_description,)
     )
 
+    # A job with a resume already built is never swept.
+    #
+    # The sweep exists to stop wasted work, and once the resume exists the work
+    # is spent - barring the job afterwards destroys the lead without refunding
+    # anything. 778 postings had been ranked eligible, given a resume, then
+    # disqualified by a later rule change, which is why the dashboard total came
+    # out below the number of resumes on disk. Rule changes apply to what has
+    # not been built yet; they do not reach backwards.
+    built_urls = _resume_backed_urls()
+
     swept = 0
     rows = conn.execute(
-        "SELECT id, title, description FROM jobs WHERE COALESCE(dismissed, 0) = 0"
+        "SELECT id, title, description, url FROM jobs WHERE COALESCE(dismissed, 0) = 0"
     ).fetchall()
-    for job_id, title, description in rows:
+    for job_id, title, description, url in rows:
+        if url and url in built_urls:
+            continue
         body = (description or "").strip()
         if len(body) < min_description:
             reason = "no_description"
         elif FJ.requires_no_sponsorship(title or "", body):
             reason = "no_sponsorship"
+        elif FJ.requires_phd_only(title or "", body):
+            reason = "phd_only"
+        elif FJ.is_not_full_time(title or "", body):
+            reason = "not_full_time"
         else:
             continue
         conn.execute(

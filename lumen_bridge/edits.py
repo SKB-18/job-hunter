@@ -129,7 +129,7 @@ def _apply_one(content: dict, op: str, edit: dict) -> str:
         i = _find_experience(content, edit.get("company"))
         value = _text(edit)
         company = content["experience"][i]["company"]
-        if company == "Pennsylvania State University" and "Research Assistant" not in value:
+        if company == "Example University" and "Research Assistant" not in value:
             raise Refusal("Employer A's title must keep 'Research Assistant'")
         if company == "Perspect AI" and "Intern" not in value:
             raise Refusal("Perspect AI's title must retain 'Intern'")

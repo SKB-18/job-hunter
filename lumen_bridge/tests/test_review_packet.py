@@ -84,7 +84,7 @@ def test_packet_explains_what_will_be_refused(built):
 
 
 def test_packet_includes_revision_history_when_present(built):
-    store.log_revision(SLUG, 1, "tighten DISH", ["led with the p95 result"],
+    store.log_revision(SLUG, 1, "tighten Employer B", ["led with the p95 result"],
                        [{"suggestion": "drop achievements", "reason": "mandatory"}], 88.0, 93.0)
     packet = review_packet.build(SLUG)
     assert "Revision history" in packet

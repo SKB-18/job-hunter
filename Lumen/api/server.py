@@ -486,6 +486,24 @@ def get_jobs(top_n: Optional[int] = None, include_description: bool = False):
             ).fetchall()
 
         out = [dict(r) for r in rows]
+
+        # Does this posting already have a resume, and where is its PDF?
+        #
+        # Built as ONE bulk map rather than a lookup per row: the board sends up
+        # to 3,000 jobs, and slug_for_job hits the resume store each time.
+        # Matching is by URL first and slug second for the same reason the
+        # backlog builder is - several postings of one role at one company share
+        # a slug and therefore share a resume, so a URL-only check reports
+        # "not built" for jobs that are perfectly well covered.
+        resumes = _resume_index()
+        for row in out:
+            record = resumes["by_url"].get(row.get("url") or "")
+            if record is None:
+                record = resumes["by_slug"].get(_slug_for_row(row))
+            row["resume_slug"] = record["slug"] if record else None
+            row["resume_match_score"] = record.get("match_score") if record else None
+            row["has_resume"] = record is not None
+
         if not include_description:
             # 17 of this response's 18 MB is job descriptions, and nothing in
             # the UI reads one from the list - the Jobs page renders title,
@@ -671,6 +689,76 @@ def match_active_job(body: MatchActiveBody):
     return {"match": None, "matched_on": None}
 
 
+#: The resume index is rebuilt at most this often. /api/jobs is polled by two
+#: pages, and reading ~2,800 resume rows on every poll is wasted work when the
+#: set changes only as builds finish.
+_RESUME_INDEX_TTL_S = 15.0
+_resume_index_cache: Dict[str, Any] = {"at": 0.0, "value": None}
+_resume_index_lock = threading.Lock()
+
+
+def _slug_for_row(row: dict) -> str:
+    """The resume slug this posting would build under."""
+    try:
+        from lumen_bridge import pipeline as bridge_pipeline
+        return bridge_pipeline.slugify(row)
+    except Exception:  # noqa: BLE001 - Lumen must run without the bridge
+        return ""
+
+
+def _resume_index() -> Dict[str, Dict[str, Any]]:
+    """Resumes keyed by job URL and by slug, for "does this job have one".
+
+    Two keys because neither alone is right. URL is exact but misses the case
+    where several postings of one role at one company share a slug and
+    therefore share a resume - that is 312 of the current board, and a URL-only
+    check would tell the user those jobs were unbuilt. Slug alone would be
+    enough, but the URL hit is the cheaper and more certain of the two.
+    """
+    now = time.time()
+    with _resume_index_lock:
+        cached = _resume_index_cache["value"]
+        if cached is not None and now - _resume_index_cache["at"] < _RESUME_INDEX_TTL_S:
+            return cached
+
+    index: Dict[str, Dict[str, Any]] = {"by_url": {}, "by_slug": {}}
+    try:
+        from lumen_bridge import store as bridge_store
+        for record in bridge_store.list_resumes(100000):
+            slug = record.get("slug")
+            if not slug:
+                continue
+            index["by_slug"][slug] = record
+            url = record.get("url")
+            if url:
+                index["by_url"][url] = record
+    except Exception:  # noqa: BLE001 - the board must render without the bridge
+        pass
+
+    with _resume_index_lock:
+        _resume_index_cache["at"] = now
+        _resume_index_cache["value"] = index
+    return index
+
+
+def _resume_backed_urls() -> set:
+    """URLs of every job a resume has actually been built for.
+
+    Used by /api/stats so a job whose verdict changed after its resume was
+    written still counts toward the total. Returns an empty set if the bridge
+    is unavailable - Lumen must run without it, and a missing resume store
+    means "no resumes", not a broken stats endpoint.
+    """
+    try:
+        from lumen_bridge import store as bridge_store
+        return {
+            r["url"] for r in bridge_store.list_resumes(100000)
+            if r.get("url")
+        }
+    except Exception:  # noqa: BLE001 - stats must never 500 on the bridge
+        return set()
+
+
 # ── GET /api/stats ───────────────────────────────────────────
 @app.get("/api/stats")
 def get_stats(top_n: Optional[int] = None):
@@ -690,18 +778,30 @@ def get_stats(top_n: Optional[int] = None):
                 "sources": {},
             }
 
-        # Counted over the whole store, matching /api/jobs. `latest` is still
-        # reported as last_run, but it no longer scopes what gets counted -
-        # otherwise the header totals disagreed with the board beneath them.
+        # "Total jobs" is the whole funnel: everything that was ever worth
+        # acting on, whether or not it is still open.
         #
-        # "Matching /api/jobs" has to include its exclusions, or the header
-        # counts rows the board deliberately hides. Applied and dismissed
-        # postings are decided; the headline is what is still open, and the
-        # applied count is reported beside it so the two remain additive.
+        # It used to count only what the board could show - open, unapplied,
+        # undismissed rows - and that made the headline actively wrong. 2,568
+        # resumes had been built but the total read 2,295, a number smaller than
+        # the work already done, which cannot be right under any reading. Two
+        # groups were being erased:
+        #
+        #   applied (81)   - applying to a job does not un-scrape it. These are
+        #                    the successes; hiding them made the total fall every
+        #                    time the search went well.
+        #   barred but built (764) - ranked eligible, given a resume, then
+        #                    re-judged under RULES_VERSION 2 and disqualified
+        #                    after the fact. The resume exists on disk. A total
+        #                    that omits them denies work that was really done.
+        #
+        # So a row counts if it is still open, OR was applied to, OR has a
+        # resume built for it. What is excluded is only what never entered the
+        # funnel: barred rows nobody ever built anything for.
         ensure_dismissed_table(conn)
-        total_row = conn.execute(
+        open_row = conn.execute(
             """
-            SELECT COUNT(*) AS total_jobs FROM jobs
+            SELECT COUNT(*) AS n FROM jobs
             WHERE url NOT IN (SELECT url FROM applied_jobs WHERE url != '')
               AND source_job_id NOT IN
                   (SELECT source_job_id FROM applied_jobs WHERE source_job_id != '')
@@ -709,6 +809,23 @@ def get_stats(top_n: Optional[int] = None):
               AND COALESCE(dismissed, 0) = 0
             """
         ).fetchone()
+        open_count = open_row["n"]
+
+        # Barred rows that nonetheless have a resume, counted back in.
+        built_urls = _resume_backed_urls()
+        resurfaced = 0
+        if built_urls:
+            barred = conn.execute(
+                """
+                SELECT url FROM jobs
+                WHERE COALESCE(dismissed, 0) = 1
+                   OR url IN (SELECT url FROM dismissed_resumes WHERE url != '')
+                """
+            ).fetchall()
+            resurfaced = sum(1 for r in barred if r["url"] and r["url"] in built_urls)
+
+        applied_row = conn.execute("SELECT COUNT(*) AS cnt FROM applied_jobs").fetchone()
+        total_jobs = open_count + applied_row["cnt"] + resurfaced
 
         # `avg_score` is the average over EVERY scored job, always.
         #
@@ -776,9 +893,7 @@ def get_stats(top_n: Optional[int] = None):
             scores = [r["ai_score"] for r in score_rows]
             avg_top_n = round(sum(scores) / len(scores), 2) if scores else 0
 
-        applied_row = conn.execute("SELECT COUNT(*) AS cnt FROM applied_jobs").fetchone()
-
-        # Same board filter as total_jobs above. Without it the per-source
+        # Same board filter as open_count above. Without it the per-source
         # numbers counted applied, dismissed and no-sponsorship rows, so the
         # breakdown summed to every row ever stored while the headline total
         # counted only what the board shows - two numbers on one screen that
@@ -799,7 +914,14 @@ def get_stats(top_n: Optional[int] = None):
         sources = {r["source"]: r["cnt"] for r in source_rows}
 
         return {
-            "total_jobs": total_row["total_jobs"],
+            "total_jobs": total_jobs,
+            # What the board beneath the header can actually show. Reported
+            # separately so the two can differ honestly rather than forcing the
+            # headline to shrink to the board's size.
+            "open_count": open_count,
+            # Barred after a resume was already built for them - the gap between
+            # the funnel and the board, named so it is explainable.
+            "built_but_barred": resurfaced,
             "avg_score": avg_score,
             # How many jobs that average is over. Without it the figure is not
             # interpretable - 7.19 over 1,895 and 7.19 over 12 read identically.
@@ -1191,7 +1313,7 @@ def build_all_resumes(limit: Optional[int] = None):
         kwargs["creationflags"] = subprocess.CREATE_NEW_CONSOLE
 
     subprocess.Popen(cmd, cwd=str(BASE_DIR), **kwargs)
-    return {"message": "Resume builder started (Candidate rules)", "jobs_file": str(jobs_file)}
+    return {"message": "Resume builder started (candidate rules)", "jobs_file": str(jobs_file)}
 
 
 # ═════════════════════════════════════════════════════════════

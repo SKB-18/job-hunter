@@ -325,7 +325,7 @@ def test_the_floor_is_the_masters_start():
     """The window opens when graduate school did, not at an arbitrary year.
 
     Stated as "spread across 2024-2025", Jan 2024 read as legal - seven months
-    before the M.S. began and inside the full-time DISH role in India.
+    before the M.S. began and inside the full-time Employer B role in India.
     """
     penn = next(e for e in bp.EDUCATION if "Pennsylvania" in e["institution"])
     assert cfg.SYNTHETIC_DATE_FLOOR == penn["start_date"]

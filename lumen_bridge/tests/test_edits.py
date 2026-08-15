@@ -50,7 +50,7 @@ def test_diff_reports_what_moved_and_what_did_not():
 # ── targeting ───────────────────────────────────────────────────────
 def test_experience_bullet_is_replaced_by_index():
     after, changes, refusals = apply([
-        {"op": "replace_experience_bullet", "company": "DISH Network Technologies",
+        {"op": "replace_experience_bullet", "company": "Employer B",
          "index": 1, "value": "Rebuilt the **Java/Spring Boot** payment API with **MySQL** "
                               "indexes, cutting **p95** latency from 210ms to 150ms."},
     ])
@@ -80,7 +80,7 @@ def test_skills_row_is_updated_by_label():
 
 def test_position_is_retargeted():
     after, _, refusals = apply([
-        {"op": "replace_position", "company": "DISH Network Technologies",
+        {"op": "replace_position", "company": "Employer B",
          "value": "Software Engineer - Data Platform"},
     ])
     assert refusals == []
@@ -99,7 +99,7 @@ def test_core_projects_cannot_be_replaced_away():
 
 def test_penn_state_title_guard():
     _, _, refusals = apply([
-        {"op": "replace_position", "company": "Pennsylvania State University",
+        {"op": "replace_position", "company": "Example University",
          "value": "Machine Learning Engineer"},
     ])
     assert "Research Assistant" in refusals[0]["reason"]
@@ -219,7 +219,7 @@ def test_empty_edit_list_changes_nothing():
 def test_index_zero_explains_the_one_based_scheme():
     """Models read the 0-based JSON array and send 0; say so plainly."""
     content, changes, refusals = edits.apply_edits(fx.VALID_CONTENT, [
-        {"op": "replace_experience_bullet", "company": "DISH Network Technologies",
+        {"op": "replace_experience_bullet", "company": "Employer B",
          "index": 0, "value": "Rewrote the billing API with idempotent retries."},
     ])
     assert not changes

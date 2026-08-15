@@ -28,14 +28,14 @@ CONTENT_SCHEMA = """{
   "summary": "single string, 2-4 sentences",
   "education_highlights": {
     "Example University": "one coursework line",
-    "Pennsylvania State University - University Park": "one coursework line",
+    "Example University": "one coursework line",
     "Example College": "one coursework line"
   },
   "skills": [ {"label": "Category name", "details": "comma-separated, **bold** the JD-critical ones"} ],
   "experience": [
     {"company": "Example University", "position": "...", "highlights": ["...", "..."]},
-    {"company": "Pennsylvania State University", "position": "...", "highlights": ["..."]},
-    {"company": "DISH Network Technologies", "position": "...", "highlights": ["..."]},
+    {"company": "Example University", "position": "...", "highlights": ["..."]},
+    {"company": "Employer B", "position": "...", "highlights": ["..."]},
     {"company": "Perspect AI", "position": "...", "highlights": ["..."]}
   ],
   "projects": [
@@ -124,6 +124,29 @@ SKILLS
   bullet, or an experience bullet - using the JD's own wording. Anything the
   candidate genuinely does NOT have is simply left out; never bluff it and
   never hedge it into a skills row.
+- KEYWORD DENSITY, not just presence. Presence is the sweep above; density is
+  how much of the line is actually on-topic. Where a bullet is already about
+  something this JD names, use the JD's own word for it and put that word
+  early rather than burying it at the end. A term mentioned once inside three
+  lines of unrelated detail reads as off-topic to a recruiter scanning in
+  seconds.
+  Apply it where the resume is already being tailored: the JD-aligned projects
+  and the experience bullets. A NUDGE, not a rewrite - prefer the posting's
+  vocabulary over a synonym, and lead with it. Everything else about how these
+  bullets are written stays exactly as it is.
+  Use your judgement on how far to take it, within these bounds:
+    * SPREAD, never pack. A JD term may honestly appear in two projects and an
+      experience entry - the same tool really was used in all three, and that
+      is not stuffing. What is banned is concentration: the same word several
+      times in ONE line, or one project's bullets all leaning on it. Distribute
+      the aligned vocabulary evenly across the projects and experience.
+    * It must stay BELIEVABLE. The test is whether a recruiter reads this as a
+      real history or as a term sheet assembled from the posting. If a
+      repetition would make a human suspect the resume was written to game a
+      filter, it has gone too far - however true each line is on its own.
+    * NEVER trade away soundness. Every bullet still names a real mechanism.
+      Concise means cutting words that earn nothing, not cutting the substance:
+      if the detail is load-bearing, keep it and let the line run long.
 
 EXPERIENCE - exactly these four entries, this order, {cfg.EXPERIENCE_BULLETS[0]}-{cfg.EXPERIENCE_BULLETS[1]} bullets each
 {experiences}
@@ -250,10 +273,10 @@ PROJECTS - exactly {cfg.PROJECT_COUNT}: 2 core + 4 JD-aligned
   event-driven payment backend") goes in the sentence, right after the name.
 - Synthetic project dates live inside a WINDOW, not just under a ceiling:
   {cfg.SYNTHETIC_DATE_FLOOR} to {cfg.SYNTHETIC_DATE_CEILING}. The floor is when
-  the M.S. began at Employer A - a graduate project cannot predate graduate
-  school, and an earlier date lands inside the full-time DISH role in India.
+  the M.S. began at Example University - a graduate project cannot predate graduate
+  school, and an earlier date lands inside the full-time Employer B role in India.
   Never a start_date or end_date outside that window.
-- Spread them EVENLY across that window, from Employer A through the present role. No two
+- Spread them EVENLY across that window, from Example University through UF. No two
   movable projects may share a start month or an end month, and they must not
   bunch into one semester: with four movable projects, place roughly one start
   in each quarter of the window (e.g. late 2024, early 2025, mid 2025, late
@@ -553,7 +576,7 @@ Return ONLY the corrected JSON object in the same schema.
 EDIT_OPS_SCHEMA = """[
   {"op": "replace_summary", "value": "the rewritten summary"},
 
-  {"op": "replace_position", "company": "DISH Network Technologies", "value": "new title"},
+  {"op": "replace_position", "company": "Employer B", "value": "new title"},
   {"op": "replace_experience_bullet", "company": "Perspect AI", "index": 2, "value": "..."},
   {"op": "add_experience_bullet", "company": "Example University", "value": "..."},
 

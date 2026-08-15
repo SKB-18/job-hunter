@@ -382,13 +382,6 @@ export default function DashboardPage() {
             title="Avg Score"
             value={stats.avg_score.toFixed(1)}
             icon={TrendingUp}
-            subtitle={
-              stats.qualified_count !== undefined
-                ? `${stats.qualified_count.toLocaleString()} qualified${
-                    stats.min_score !== undefined ? ` (${stats.min_score}+)` : ""
-                  }`
-                : undefined
-            }
           />
           <StatCard
             title="Top Score"
