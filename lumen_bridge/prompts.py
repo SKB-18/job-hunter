@@ -29,7 +29,7 @@ CONTENT_SCHEMA = """{
   "education_highlights": {
     "Example University": "one coursework line",
     "Pennsylvania State University - University Park": "one coursework line",
-    "Mahindra Ecole Centrale": "one coursework line"
+    "Example College": "one coursework line"
   },
   "skills": [ {"label": "Category name", "details": "comma-separated, **bold** the JD-critical ones"} ],
   "experience": [
@@ -250,10 +250,10 @@ PROJECTS - exactly {cfg.PROJECT_COUNT}: 2 core + 4 JD-aligned
   event-driven payment backend") goes in the sentence, right after the name.
 - Synthetic project dates live inside a WINDOW, not just under a ceiling:
   {cfg.SYNTHETIC_DATE_FLOOR} to {cfg.SYNTHETIC_DATE_CEILING}. The floor is when
-  the M.S. began at Penn State - a graduate project cannot predate graduate
+  the M.S. began at Employer A - a graduate project cannot predate graduate
   school, and an earlier date lands inside the full-time DISH role in India.
   Never a start_date or end_date outside that window.
-- Spread them EVENLY across that window, from Penn State through UF. No two
+- Spread them EVENLY across that window, from Employer A through the present role. No two
   movable projects may share a start month or an end month, and they must not
   bunch into one semester: with four movable projects, place roughly one start
   in each quarter of the window (e.g. late 2024, early 2025, mid 2025, late

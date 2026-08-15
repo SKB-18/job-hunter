@@ -1,0 +1,178 @@
+---
+description: Candidate RenderCV role-tailored resumes — workflow, tone, projects, page fill
+globs: Candidate*.yaml,K_Candidate*.yaml,render_all_resumes.py,tune_page_fill.py,sort_projects_by_date.py
+alwaysApply: true
+---
+
+# Candidate role-tailored resumes
+
+## Page-fill reference
+
+Reference layout: **`rendercv_output/resumes/Candidate_Name_CV.pdf`** — one full page, **≥96.5% fill**.
+
+**Priority: accommodate as many projects as make sense and ALL role-aligned keywords.** Content coverage beats squeezing to one page.
+
+1. **1 or 2 pages are both fine.** Prefer 1 page when the tailored content fits well; go to 2 pages when needed to fit most projects and all keywords. Do **not** drop relevant projects/keywords just to stay on one page.
+2. **When the resume is 2 pages, fill both pages completely** — page 1 and page 2 both **≥~95%** fill. A light/partial page 2 is **not** acceptable as an end state.
+3. **Fill order when page 2 is light:** (a) first add missing role keywords / enrich JD-aligned projects / add another good-fit project if a gap remains; (b) then **tune layout** so both pages land full by adjusting content-aware entry, point, line, and section spacing plus `font_size` around **7.85pt** (up to ~**8.2pt**). Do not disturb the locked spacing hierarchy below to recover space. Stay tidy — no absurd empty gaps. Never set page margins below **0.95cm**.
+4. **Measure after every render** (PDF page-fill %) and iterate spacing until both pages are full or content forces a trim. **Hard cap: max 2 pages** — if content spills to page 3, tighten font/spacing/bullets (drop only non-mandatory extras) until it fits on 2 full pages.
+5. **PRIMARY LOCK — content-adaptive spacing hierarchy (every resume):** do **not** reuse universal approximate spacing numbers. Tune each resume from its font, line wrapping, content density, and section mix, then measure the rendered PDF line y-positions—not merely YAML values. Keep this strict hierarchy: wrapped lines within one point are closest; each new point has a clearly larger, consistent gap; comparable entry/subsection gaps are consistent and only modestly larger; section-title-to-first-content gaps are identical across Summary, Education, Experience, Projects, Skills, and Achievements. A useful visual check is roughly **15–25% more baseline distance** before a new point than within a wrapped point, but choose exact values per resume. Skills rows must not look more widely spaced than Experience/Project points. Preserve a clean hanging indent so continuation lines begin exactly under first-line text. Measure representative wrapped and adjacent points in every section and keep equal section-title gaps within about **0.1–0.2pt**. Fine-tune to hundredth/thousandth precision when needed. Fill both pages completely through content and balanced spacing without breaking this hierarchy.
+6. **ATS layout baseline (default for every resume):** use a single-column reading order, standard section names, left-aligned body text, plain text contact links, no decorative icons, and a consistent fixed-width right date column. Use three-letter month abbreviations. Tune section and heading-to-content spacing for that resume, but apply the selected values identically to every section. Prefer complete entries on one page (`allow_page_break_in_entries: false`) when the two-page cap still works. After rendering, verify PDF text extraction order, date consistency, wrapped-line hanging indents, measured section/entry/point gaps, and both-page fill—not only visual appearance.
+
+After each variant render, copy from `Candidate_Name_CV.pdf` to `{variant}_CV.pdf`, then re-render Name so the shared output name is not left wrong.
+
+## New company / role CV
+
+0. **Job description in the YAML (required):** At the **very top** of every role CV YAML (before `cv:`), paste the **full job description** the user provided as **YAML comments** (`# ...`). Include title, company, location/remote, match %, compensation if given, responsibilities, required/preferred qualifications, and key skill tags. Keep this block updated if the posting text changes. Do **not** put the JD inside RenderCV data fields — comments only.
+1. Copy from **`Candidate_Name_CV.yaml`** (or the closest existing role YAML) → `Candidate_Name_{Company}_CV.yaml`.
+2. **Reframe professional experience AND titles to suit the role** (primary rule). Fully rewrite Employer B and Employer C AI bullets for each JD (same companies/dates/core facts, different emphasis). Keep companies, dates, and the **core facts** of each job **interview-plausible** — references should not contradict you. Adjust titles, bullet emphasis, and **metrics** to match the posting; flag only if a title change is a real stretch.
+   - **Role identity must be consistent across the whole resume:** align experience titles, bullets, skills, and projects to the target role. The Summary opener stays plain **`Engineer` / `Engineer focused on …`** (see below)—do not encode the JD title in the summary opener.
+   - **PRIMARY RULE — summary opener (always):** start the Summary with plain **`Engineer`** (or **`Engineer focused on …`**), then name the role-specific skills/domain. Do **not** use “expertise” in the summary opener (too strong for a new grad). Do **not** invent compound role titles in the summary such as “Quantitative Latency Engineer,” “Full-Stack Product Backend Engineer,” “Agent Automation Engineer,” etc. Experience job titles may still be role-framed; the summary opener stays **Engineer**.
+   - **Experience order:** strict descending **start_date** (same as end_date order here) — Pennsylvania State University (2025-01) → Employer B (2023-07) → Employer C AI (2022-06). Never put Employer B first for emphasis.
+   - **Bullet count:** **4–5 bullets** for every experience entry — Employer A, Employer B, **and** Employer C AI intern. Do not leave intern or RA sections at 3 thin bullets. **PRIMARY RULE — every experience bullet must be enriched and technically sound** (same bar as projects): mechanism + change + measurement/metric when useful; no soft stubs.
+   - **Employer A title:** keep “Research Assistant” honest; add a role suffix when it fits (e.g. `Research Assistant — Data Analyst`, `Research Assistant — Applied ML`, `Research Assistant — Backend & Data Pipelines`). Do not drop “Research Assistant” unless the user asks.
+   - **Employer B full-time title:** change the title to a plausible target-role framing, not merely a technology suffix (e.g. `Backend Engineer`, `Network Software Engineer`, `Data Engineer`, `Platform Engineer`, `Software Engineer — ML Systems`). Keep full-time engineering seniority honest; do not imply management, a different employer, or responsibilities unsupported by the real APIs/platform work. **Employer B ownership scope (factual):** you owned the **REST APIs you developed** (payment, contact, eligibility)—not full services/microservices/platform ownership. Frame bullets as API development/ownership on production paths serving **7M+ users**; broader services may exist, but do not claim you owned them. Rewrite all bullets around the target role; keep company and dates; **metrics may be tuned** per variant (see Metrics below).
+   - **Employer C AI internship title:** change the title to the closest honest target-role internship identity (e.g. `Backend Engineering Intern`, `Full-Stack Engineering Intern`, `Data Analytics Intern`, `Product Engineering Intern`). Always retain **Intern** in the title. Rewrite all bullets to match that identity while grounding them in the real assessment UI, React/JavaScript, REST integration, analytics/event logging, product collaboration, and sprint work.
+   - **Employer C AI intern — tailor to the role** (same real work, different emphasis):
+     - **SWE / platform / full-stack:** React/JS builds, UI redesign (35% onboarding, 20% efficiency), end-to-end REST API integration, cross-browser/session fixes, sprint/API reviews with product and backend.
+     - **Data analyst / BI:** funnel metrics, EDA, dashboard/reporting fields, event logging for SQL, stakeholder-facing findings — still honest about assessment UI work where relevant.
+     - **ML / data science:** experiment-adjacent framing only if plausible; do not invent ML work that did not happen.
+     - Write **substantive** bullets (ownership, scope, partners) — not one-line stubs.
+3. **Projects — PRIMARY RULE: 2 core + 4 JD-aligned (from Jul 2026):**
+   - **Target mix every new/updated role resume: 2 core + 4 JD-aligned = 6 projects.** Prefer this over older 4+2/3 or 3+4 mixes. Cap at **2 pages**; if spill risk, tighten font/spacing first—do **not** ship thin/vague bullets to save space.
+   - **Core 2 (always on every resume):** **Healthonyx**, **Causica**. Never drop these two.
+   - **Aligned 4 (always):** four projects that are **completely relevant to the JD** (plain names; keywords in bullets). Prefer including **Private Pulse** and/or **FedPrivacyLab** as aligned slots when privacy / telemetry / DP / federated learning / ML-systems / governance fits; fill remaining slots with strong JD synthetics. Do **not** leave a resume with only 2–3 aligned projects when the JD has clear keyword gaps—aim for **four**.
+   - **PRIMARY RULE — every project fully enriched & technically sound:** all six (core + aligned) must meet the technical-depth bar below. **Aligned projects get extra scrutiny**—each point needs mechanisms, measurement, and interview-plausible detail (not soft one-liners). No short stubs. **Ban** vague closers like “kept notes / wrote partner notes / documented checklist / open notes on GitHub” unless paired with a mechanism + measured result—otherwise rewrite or drop. Core and aligned get the **same quality bar**.
+   - **When updating an existing role resume:** keep **core 2**; ensure **Causica** is present and enriched; bring aligned count toward **four** (Private Pulse, FedPrivacyLab, and/or JD projects as needed) — do **NOT** wipe that role’s existing strong JD projects (e.g. Apple AIML keeps SceneWeave, ModalWeave, LogBoard, RankLab, TileScope, etc.). Cap at **2 pages** by tightening spacing/font slightly if needed, not by wiping projects or thinning bullets.
+   - For **brand-new** role resumes, start from **core 2 + 4 JD-aligned**; do **not** force Reddit Clone / Cloud Job Scheduler / AuroraPay unless they fit the JD or fill a keyword gap.
+   - **Causica** (real capstone, Dec 2025 – Jun 2026): keep the user’s stack in the location/header (tech stays in header; bullets stay punchy and enriched). Use the real name **Causica — Causal Inference Platform**. First bullet still explains what it is; then estimators / Celery / D3 / JWT / coverage detail (vary emphasis lightly per role, do not invent different metrics).
+   - **PRIMARY RULE — every project must explain what it is and what it does.** The **first bullet** names the project and describes the product and its real features in plain words (e.g. Healthonyx = a healthcare platform where patients book appointments, search for care, upload documents, get prescriptions, and message providers). Never lead with a bare list of technologies; state what it is first, then layer keywords on top.
+   - **PRIMARY RULE — never drop or shorten the "what it is" explanation bullet**, especially for Healthonyx. Enrich instead of trimming.
+   - **Bullet counts:** core 2 at **4–5** enriched bullets (**5** is fine); aligned 4 at **5–6** enriched bullets each (target **~5–6**, not 3–4 stubs). Enrich aligned projects with **more detail** (architecture, eval/load method, failure modes) so they read as strong as core.
+   - **PRIMARY RULE — use simple, plain project names** for *synthetic* JD projects (e.g. SimLoop, LogReplay, TagLab). Exceptions: real projects keep real names (**Healthonyx**, **Causica**, **FedPrivacyLab**, **Private Pulse**).
+   - **Do not mirror the role or company** in synthetic project names. Keywords belong in **bullets**, not the title.
+   - **PRIMARY RULE — open source and free tools only** for synthetic projects.
+   - **PRIMARY RULE — prefer simulation over physical hardware** for embedded/control/IoT-adjacent roles.
+   - **PRIMARY RULE — keep projects realistic and interview-plausible.** Match JD keywords loosely.
+   - **PRIMARY RULE — write as a Computer Science grad**, not mechanical/electrical engineering.
+   - **Bold** role-relevant keywords in **every bullet of every project**.
+   - **PRIMARY RULE — synthetic project dates: across the timeline, never after Jan 2026.** Spread new JD-aligned synthetic projects across **2024–2025** (and at most through **Jan 2026**)—do **not** cluster them in Feb–Jun 2026 or stack four projects all ending mid-2026. No synthetic `start_date` or `end_date` after **2026-01**. Exceptions: keep locked real dates for **Causica** (**2025-12 → 2026-06**), **Healthonyx**, **FedPrivacyLab**, and **Private Pulse** unchanged.
+   - **Do NOT change the dates of existing/kept real projects** — Causica is **2025-12 → 2026-06**; Healthonyx / FedPrivacyLab / Private Pulse keep their real dates. Only **new** synthetic JD projects get new plausible dates (still ≤ Jan 2026).
+   - Sort projects **newest first by `start_date` desc** (then `end_date` desc); run `sort_projects_by_date.py`.
+4. **Humanize the whole resume** and add keywords wherever they fit (summary, skills, experience, projects) — see tone below.
+5. Tailor **summary** and **skills** to the posting.
+5b. **Keep the `achievements` section** (academic + sports) on every role resume — do **not** drop it for “recruiter scan” polish or domain fit.
+6. Run Gap Finder → rewrite polish → Numbers Interrogation, then render. When **Claude Code’s review** appears in the other chat (or a review artifact), read that review and apply the external-review loop — do **not** invent a substitute self-review.
+7. Render → copy PDF → restore Name → add entry to `render_all_resumes.py`.
+
+## Multiple roles at one company
+
+- When a company posts **separate roles**, build a **separate tailored resume per role** — do not reuse one file.
+- Name each by company **and** role: `Candidate_Name_{Company}_{Role}_CV.yaml` / `.pdf` (e.g. `Apple_Maps`, `Apple_AIML`, `Apple_GPU`, `Microsoft_CoreAI`, `ExampleHealth_Research Lab`, `ExampleIT_CyberRisk`).
+- Each role's projects, summary, skills, and experience framing are tuned to **that** posting independently.
+
+## Apple AIML Resume (primary deliverable)
+
+- **Canonical PDF the user cares about:** `rendercv_output/resumes/Candidate_Name_Apple_AIML_Resume.pdf` (not only `Candidate_Name_Apple_AIML_CV.pdf`).
+- **Source YAML:** `Candidate_Name_Apple_AIML_CV.yaml` — after every render, copy the output to **both** `Candidate_Name_Apple_AIML_CV.pdf` and `Candidate_Name_Apple_AIML_Resume.pdf`, then restore Name.
+- **PRIMARY RULE — light tweaks only on this resume:** do **not** rewrite existing project stories, delete/replace projects, or strip established keywords. For gap-closing (Health, Siri, Maps, Accessibility, etc.): **slightly modify**, **tweak**, or **add a short phrase/clause/bullet** on top of what is already there. Keep project names, dates, core “what it is” openers, and existing metrics/keywords intact unless the user explicitly asks for a rewrite.
+- When delivering Apple AIML updates, lead with the **Name_Apple_AIML_Resume.pdf** link.
+
+## Writing tone
+
+- **Humanized English** across the **whole resume** — write like a strong new grad, not a marketing bot. Prefer clear sentences over jargon walls.
+- **PRIMARY RULE — every bullet must be enriched and technically sound (from Jul 2026; HARD LOCK):** **every point** in **work experience** (Employer A, Employer B, Employer C) **and** in **every project** must be **fully enriched**—never short, vague, or stubby one-liners. Each bullet should read interview-ready and **technically sound**: name the **mechanism**, what you **changed**, how you **measured** it, and (when useful) a modest metric. Prefer concrete engineering detail over soft summaries. Name mechanisms such as: percentiles (p50/p95/p99), distributions/CDFs, bootstrap or confidence intervals, schema/typed pipelines, parquet/SQL aggregates, EXPLAIN/index/cache/timeout levers, queueing vs propagation delay, clock skew, stratified splits, leakage checks, event instrumentation, APM/log histograms, load-test methodology, estimator/eval harnesses, auth/rate-limit paths, async workers/queues, KV-cache admit, fail-closed CI gates.
+- **HARD BAN — soft documentation / process closers are useless as bullets:** never ship a point whose main claim is “documented notes,” “wrote partner notes,” “kept runbooks,” “wrote a checklist,” “open notes on GitHub,” “collaborated with stakeholders,” “communicated clearly,” or similar unless the same sentence also states a **concrete engineering mechanism + measurable result**. If the only content is documentation or soft collab, **delete or rewrite** the bullet—do not pad page fill with it. Soft-skills may appear in summary/skills when the JD asks; **experience and project bullets carry engineering substance only**.
+- **MANDATORY POST-WRITE RECHECK (user lock):** After drafting or editing **any** experience/project bullets, **re-read every highlight** before render. For each point ask: (1) mechanism named? (2) change clear? (3) measurement/metric or fail-closed gate present when useful? (4) any soft/docs/collab-only closer? If any answer fails, **rewrite that bullet**—do not ship. Run `python check_technically_sound.py <yaml>` when available; zero soft hits required before deliver.
+- **Applies to all 2 core + 4 aligned projects** (including Private Pulse / FedPrivacyLab when used as aligned)—especially Causica and any privacy/FL/telemetry/serving slots. **Aligned projects must be written with more technical detail**, not thinner than core. **Pre-ship check:** scan every highlight; if any reads like notes/docs/collab fluff, enrich or drop before render.
+- **PRIMARY RULE — realistic metrics per project (clarified Jul 2026):** do **not** force a number into every bullet. Do ensure **each project has proper, realistic metrics on some points** (typically **1–2** strong metric bullets after the “what it is” opener—enough to prove impact). Prefer modest, interview-plausible demo/load-test/held-out numbers. **Do not thin project bullet counts to make room for metrics**—keep substantive technical bullets (ownership, architecture, privacy constraints, partners) and *add* or *attach* metrics; never replace a full project with only 3 short lines when the reference version had 4–6. Same bar for application/portfolio writeups.
+- Avoid generic AI phrasing: *leveraged, spearheaded, cutting-edge, robust end-to-end, passionate, synergy, utilized, innovative solutions*.
+- **Avoid overusing “built” / “build” / “Built”** as the default opener for every bullet. Prefer a **natural verb that fits the work** — not a random synonym. Bad: “Wrote Private Pulse, a telemetry tool” or “Shipped FailPlan, a planner” when those verbs do not match the object. Good: “Designed …”, “Developed …”, “Implemented …”, “Added …”, “Improved …”, “Fixed …”, “Debugged …” when each fits. Do **not** default to “Documented …” / “Wrote notes …” as a bullet — that fails the technically-sound bar. Do **not** force “shipped”, “wrote”, or other unrelated words just to avoid “built”.
+- New synthetic projects must be **interview-plausible** (demo/capstone is fine); do not invent employers.
+
+## Delivery to user
+
+After each new/updated role resume, report:
+1. The posting’s **match percentage** (and label if given, e.g. Good Match / Fair Match).
+2. A **clickable markdown link** to the PDF using a `file:///` URL, e.g. `[Candidate_Name_{Variant}_CV.pdf](file:///c:/Users/kaush/Desktop/Resume/rendercv_output/resumes/Candidate_Name_{Variant}_CV.pdf)`.
+3. A **clickable markdown link** to the YAML source as well, e.g. `[Candidate_Name_{Variant}_CV.yaml](file:///c:/Users/kaush/Desktop/Resume/Candidate_Name_{Variant}_CV.yaml)`.
+4. A **cover letter PDF** for that role (see Cover letters) with a clickable `file:///` link, e.g. `[Candidate_Name_{Variant}_CL.pdf](file:///c:/Users/kaush/Desktop/Resume/cover_letters/pdfs/Candidate_Name_{Variant}_CL.pdf)`.
+
+## Cover letters (required with every new/updated role resume)
+
+- Store sources in `cover_letters/sources/Candidate_Name_{Variant}_CL.md` and PDFs in `cover_letters/pdfs/Candidate_Name_{Variant}_CL.pdf`.
+- Generate with `python cover_letters/generate_cover_letter_pdf.py cover_letters/sources/{file}_CL.md`.
+- **Length:** under ~**200 words**, personal and clear—not marketing fluff (`leveraged`, `passionate`, etc.).
+- Ground the letter in **that role’s YAML/JD** and real resume facts (Employer B API ownership, metrics, 2–3 of the aligned projects). No invented employers or products.
+- Same honesty bar as resumes: interview-plausible, no company name-drop theater.
+
+## Metrics
+
+- **Not every bullet needs a number.** Do ensure **almost every project** has proper metrics on some points (typically **1–2** strong metric bullets after the “what it is” opener). Skip a metric only when a number would be useless or dishonest.
+- **Experience metrics can be adjusted a bit** per role resume — reword, round, or pick which metric leads a bullet — as long as numbers stay **believable** and do not contradict the story (e.g. still enterprise scale at Employer B, still clear wins at Employer C).
+- **Production-grade realism (required for employer experience):** when using before→after numbers, they must look like a real working production environment — not toy/lab figures dressed up as prod.
+  - **API latency (Employer B-scale Java services):** prefer p95/p99 in roughly **~100–300ms** before and a modest cut after (e.g. **~210ms → ~170ms**, ~**15–20%**). Avoid multi-second “800ms → 640ms” as the default payment-API story unless clearly a heavy batch/report path.
+  - **Throughput:** quote **sustained RPS on the service/path under peak** (e.g. **~1.1k → ~1.25k** RPS, ~**10–15%**), not a tiny **500 ops/sec** that sounds like a single-threaded demo.
+  - **Uptime / users:** keep **99.9%** and **7M+** as anchors; do not invent fleet-wide QPS you cannot explain.
+  - **ML metrics (research/RA):** prefer modest lifts (e.g. ROC-AUC **0.76 → 0.81**), not jumps that imply a new model family.
+  - Always be ready to say **how it was measured** (APM/logs, load test, held-out set). Prefer “about” / ranges when exact dashboards are fuzzy.
+- **Anchor pool** (vary across variants; do not stack every number in one resume): **7M+** users, **99.9%** uptime, **~15–20%** API latency cut, **~20–30%** UI/responsiveness gain, **~5–15%** throughput/processing lift, Employer C **~20%** workflow efficiency, **~30–35%** client onboarding lift, Cloud Job Scheduler **~40%** troubleshooting visibility, FedPrivacyLab **~12%** model quality.
+- **OK:** swap emphasis (latency vs throughput), use ranges (“about **20%**”, “**25%**”), or nudge ± few points when it fits the roleole narrative — still production-plausible.
+- **Not OK:** invent huge jumps (e.g. 10×), fake user counts, lab-only latency/throughput presented as production, or metrics that imply work that never happened.
+- **Synthetic projects:** use plausible **demo/capstone/load-test** metrics freely; label context when needed (“load scripts”, “held-out set”, “demo dataset”). Keep them consistent within that project across resumes unless you improve the story. Do **not** copy demo-scale numbers into Employer B/employer bullets.
+
+## Keywords
+
+- Read the **full YAML** and job description; add keywords wherever they **fit** — summary, skills, experience, and projects.
+- Reframe emphasis and metrics to the role; do not claim employers, products, or responsibilities that never happened.
+
+## Quality loop (Gap → Rewrite → Numbers → external review)
+
+Use this loop for **new role CVs** and whenever the user asks to tighten a resume (including after **Claude Code** or another reviewer pastes suggestions). Adapt the classic prompts below to **our** primary rules — never violate page-fill, project keep-list, plain names, tone, or interview-plausible metrics.
+
+### 1. The Gap Finder
+
+Before or right after the first draft, compare the **full job description** to the **current YAML/PDF**.
+
+Identify every gap: missing keywords, weak/overused verbs, vague claims, and skills the posting wants that are missing or too soft.
+
+Present a compact markdown table:
+
+| Gap (what they want / issue) | What I currently have | Action |
+| --- | --- | --- |
+| e.g. Spring Boot microservices | Employer B Java/Spring bullets only | Enrich summary + new project + skills |
+| e.g. vague “improved performance” | no % / latency figure | Add believable metric or ask user |
+
+Cover: required + preferred quals, repeated posting language, tools/stack, soft priorities (e.g. multi-region, SaaS, commercial tools). Do **not** invent employer experience to close a gap — close it via reframed experience, skills, summary, and/or synthetic projects.
+
+### 2. The One-Click Rewrite
+
+Rewrite the **entire** role YAML tailored to the posting: match their language, mirror their priorities, bold role keywords, reframe experience/titles with **technically sound enriched bullets**, keep **core 2** + add **4 JD-aligned** projects with plain names (keywords in bullets only)—**every** experience and project bullet enriched and technically detailed.
+
+**Page length override vs the classic prompt:** the internet “keep it to one page” tip does **not** apply here. Follow **Page-fill reference** — **1 or 2 pages are both fine**; prefer 1 when it fits; go to 2 to keep **2 core + 4 aligned** + keywords. Never drop content just to force one page. When on **2 pages**, always tune content then spacing so **both pages are ≥~95% fill** — do not leave a short page 2.
+
+Then render → copy variant PDF → restore Name → registry entry → deliver match % + clickable PDF link.
+
+### 3. The Numbers Interrogation
+
+Go through **every bullet** (summary claims, experience, projects).
+
+- If a bullet has **no metric/number** and a number would strengthen it:
+  - **Real experience / real projects:** ask the user briefly what happened (or propose 1–2 **production-grade** options from the **Metrics** section and confirm).
+  - **Synthetic / new projects you are writing:** invent **realistic demo/capstone numbers** yourself — keep them interview-plausible, clearly scoped (load test / held-out / demo), and consistent within that project.
+- Prefer specific, modest, **environment-appropriate** wins over huge fake jumps or lab numbers on production bullets. Do not stack every anchor metric into one resume.
+
+### 4. External review loop (Claude Code in the other chat → edit → re-run)
+
+Claude Code runs in a **separate chat beside this one**. The user will **not** paste the review into this chat.
+
+**Do not invent a fake “Claude Code” self-critique and treat that as the review.** Wait for / find the real review from the other chat (agent transcripts, a review file Claude Code wrote, or whatever the user points you at), then:
+
+1. Read Claude Code’s suggestions carefully.
+2. Map each item to Gap Finder rows (accept / adapt / reject if it breaks primary rules).
+3. Apply accepted edits in the YAML.
+4. Re-run **Gap Finder** (short) → **Numbers Interrogation** on touched bullets → polish only what still needs it.
+5. Re-render and re-deliver the PDF link + match %.
+6. Repeat when Claude Code posts a new review round — stop when gaps are closed and primary rules still hold (no cosmetic churn).
+
+If the review is not visible yet, **ask once** where to find it (or wait) — do not invent review findings just to keep moving.

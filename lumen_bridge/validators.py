@@ -338,7 +338,7 @@ def validate_content(content: dict, job: dict | None = None,
         if not pos:
             v.append(f"{company}: position title is empty.")
         if company == "Pennsylvania State University" and "Research Assistant" not in pos:
-            v.append(f"Penn State title must keep 'Research Assistant'; got {pos!r}.")
+            v.append(f"Employer A title must keep 'Research Assistant'; got {pos!r}.")
         if company == "Perspect AI" and "Intern" not in pos:
             v.append(f"Perspect AI title must retain 'Intern'; got {pos!r}.")
         v += _bullet_violations(hl, f"{company} experience")
@@ -580,8 +580,8 @@ def validate_content(content: dict, job: dict | None = None,
         )
     # Even with distinct months, everything inside one semester still reads as a
     # single burst rather than a timeline. Four projects starting Sep, Oct, Nov
-    # and Dec 2024 satisfy "different months" while leaving the whole Penn State
-    # -> UF span empty. So slice the window into as many equal parts as there are
+    # and Dec 2024 satisfy "different months" while leaving the whole Employer A
+    # -> present span empty. So slice the window into as many equal parts as there are
     # movable projects and require every slice to be used. Core projects are not
     # in `free` at all, so their locked dates are never moved to satisfy this.
     span_lo = _month_index(FLOOR)
@@ -603,7 +603,7 @@ def validate_content(content: dict, job: dict | None = None,
                 f"Movable-date projects are not spread evenly between the M.S. start "
                 f"({cfg.SYNTHETIC_DATE_FLOOR}) and {cfg.SYNTHETIC_DATE_CEILING}: nothing "
                 f"starts in {', '.join(empty)}. Move a project into each empty window so "
-                "the timeline runs from Penn State through UF instead of bunching into "
+                "the timeline runs from Employer A through the present role instead of bunching into "
                 "one semester. Do NOT touch the locked core project dates."
             )
 

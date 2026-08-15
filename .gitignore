@@ -49,3 +49,6 @@ out/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Runtime state: cross-process render budget claims
+.render_claims.json

@@ -389,19 +389,19 @@ MANDATORY: keep all 5 experiences, minimum 5 projects, no extracurriculars.
     if attempt == 2:
         return common + """
 FIRMER trim — target well-filled 1 page, NOT a sparse page:
-1) UF and Cognera: 2 bullets each, each 1 line.
+1) the present role and Cognera: 2 bullets each, each 1 line.
 2) ADP: 2 bullets, each 1 line.
 3) ADRIN-ISRO: 2 bullets, 1 line each. INRY: 1 bullet, 1 line.
 4) Projects: 5 projects, each with 1-2 bullets.
 5) Compress project technology tags to 5-6 key technologies.
 6) Shorten Summary to 2 sentences.
 MANDATORY: keep all 5 experiences, minimum 5 projects, no extracurriculars.
-Minimum content floor: Summary >= 1 bullet, UF >= 2, Cognera >= 2, ADP >= 2, ISRO >= 1, INRY >= 1, Projects >= 5.
+Minimum content floor: Summary >= 1 bullet, the present role >= 2, Cognera >= 2, ADP >= 2, ISRO >= 1, INRY >= 1, Projects >= 5.
 """
     return common + """
 AGGRESSIVE trim — but still aim for a FULL page, not a sparse one:
 1) Summary: 2 sentences.
-2) UF and Cognera: 2 compact bullets (1 line each).
+2) the present role and Cognera: 2 compact bullets (1 line each).
 3) ADP: 2 compact bullets (1 line each).
 4) ADRIN-ISRO: 1 bullet. INRY: 1 bullet.
 5) Projects: exactly 5 projects with 1 short bullet each.

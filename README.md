@@ -92,6 +92,16 @@ real profile, key or application history.
 ## Tests
 
 ```bash
+python -m pytest Lumen/tests -q             # scraper, filters, ranker, API
 python -m pytest lumen_bridge/tests -q      # resume builder
-python -m pytest Lumen/tests -q             # scraper, filters, API
 ```
+
+`Lumen/tests` passes on a fresh clone — 410 tests, nothing profile-dependent.
+
+`lumen_bridge/tests` is a different matter, and it is worth being straight about
+it: roughly 620 of its ~690 tests pass on a fresh clone, and the rest assert
+against a **filled-in profile** — that a particular employer's bullets stay
+within their scope lock, that named projects survive a revision, that specific
+coursework appears. Against the placeholder `base_profile.py` those have nothing
+real to check and fail by design. Fill in your own profile and they become
+meaningful again; until then, treat `Lumen/tests` as the green suite.

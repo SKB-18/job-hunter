@@ -92,7 +92,7 @@ def test_skills_row_count_is_bounded(count):
 
 # ── experience ──────────────────────────────────────────────────────
 def test_all_four_experiences_required_in_order():
-    c = fx.mutate(lambda c: c["experience"].pop(0))          # drop UF
+    c = fx.mutate(lambda c: c["experience"].pop(0))          # drop the current role
     assert "exactly these four companies" in flags(c)
 
 
@@ -444,7 +444,7 @@ def test_achievement_needs_a_capability_label():
 
 # ── tense follows the end date ──────────────────────────────────────
 def _uf(bullet: str):
-    """UF is the one role with end_date 'present'."""
+    """The current role is the one with end_date 'present'."""
     return fx.mutate(lambda c: c["experience"][0]["highlights"].__setitem__(0, bullet))
 
 
@@ -470,7 +470,7 @@ def test_ongoing_role_accepts_present_continuous():
 
 
 def test_finished_roles_keep_past_tense():
-    """Penn State ended 2025-05 - past tense there must not be flagged, and the
+    """Employer A ended 2025-05 - past tense there must not be flagged, and the
     continuous rule must not leak onto a role that is over."""
     c = fx.mutate(lambda c: c["experience"][1]["highlights"].__setitem__(
         0, "Developed **Python** feature pipelines with typed schema checks, "

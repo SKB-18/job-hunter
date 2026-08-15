@@ -270,7 +270,7 @@ CORE_BULLETS = (5, 6)
 ALIGNED_BULLETS = (5, 6)
 EXPERIENCE_BULLETS = (4, 5)
 # Synthetic project dates live inside a window, not just under a ceiling. The
-# floor is when the M.S. actually began (Penn State, Aug 2024): a graduate
+# floor is when the M.S. actually began (Employer A, Aug 2024): a graduate
 # project cannot predate graduate school, and anything earlier lands inside the
 # full-time DISH role in India, where a "Graduate systems project" is a
 # contradiction the reader will notice. Only synthetics are bounded - real pool

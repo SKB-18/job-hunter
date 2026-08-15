@@ -130,7 +130,7 @@ def _apply_one(content: dict, op: str, edit: dict) -> str:
         value = _text(edit)
         company = content["experience"][i]["company"]
         if company == "Pennsylvania State University" and "Research Assistant" not in value:
-            raise Refusal("Penn State's title must keep 'Research Assistant'")
+            raise Refusal("Employer A's title must keep 'Research Assistant'")
         if company == "Perspect AI" and "Intern" not in value:
             raise Refusal("Perspect AI's title must retain 'Intern'")
         content["experience"][i]["position"] = value

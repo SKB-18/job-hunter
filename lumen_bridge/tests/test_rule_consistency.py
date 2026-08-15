@@ -213,7 +213,7 @@ def test_wherever_the_core_split_is_stated_the_promotion_is_too(venue):
 def test_present_is_the_word_not_a_date():
     """`locale.present` is substituted for an ongoing `end_date: present`.
 
-    Set to a date, the current UF role rendered as "Aug 2026 - Aug 2026",
+    Set to a date, the current the present role role rendered as "Aug 2026 - Aug 2026",
     which reads as a one-month job that already ended.
     """
     assert bp.LOCALE["present"] == "Present"
@@ -373,7 +373,7 @@ def test_movable_projects_bunched_in_one_semester_are_flagged():
     """Distinct start months are not the same thing as an even spread.
 
     Sep/Oct/Nov/Dec 2024 passes "different months" while leaving the entire
-    Penn State -> UF span empty, which reads as one burst of invented work.
+    Employer A -> present span empty, which reads as one burst of invented work.
     """
     from . import fixtures as fx
 

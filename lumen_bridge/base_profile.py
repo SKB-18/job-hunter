@@ -26,13 +26,14 @@ CONTACT = {
 # is picked from real coursework by the model.
 EDUCATION = [
     {
-        "institution": "Your University",
+        "institution": "Example University",
         "area": "Your Field | GPA: 4.0/4.0",
         "degree": "M.S.",
         "start_date": "2024-08",
         "end_date": "2026-05",
         "location": "City, ST",
-        "highlights": ["Coursework: list your relevant coursework here"],
+        # Shown when the model has nothing better for this JD.
+        "default_highlight": "Coursework: list your relevant coursework here",
     },
 ]
 
@@ -40,12 +41,18 @@ EDUCATION = [
 # one - its bullets are written in present continuous.
 EXPERIENCE = [
     {
-        "company": "Your Employer",
-        "position": "Your Title",
+        "company": "Example Employer",
+        "default_position": "Software Engineer",
         "location": "City, ST",
         "start_date": "2025-01",
-        "end_date": "present",
-        "highlights": ["Describe the work; bullets are rewritten per JD"],
+        "end_date": "present",        # "present" -> bullets in present continuous
+        # How far the model may restyle the title for a given JD. Keep this
+        # honest: it is what stops a junior role being retitled as a senior one.
+        "title_rule": "May be retitled to match the JD's wording at the same "
+                      "level; never promoted to senior, staff or lead.",
+        # What the role actually covered. The model may not claim beyond it.
+        "scope_lock": "Describe the real scope of this role here, so bullets "
+                      "cannot inflate it.",
     },
 ]
 
@@ -74,7 +81,7 @@ LOCALE = {
     "language": "en",
     # The word rendercv substitutes for an ongoing `end_date: present`. It must
     # be the literal word, matching the hand-built base resume: setting it to a
-    # date made the current UF role render as "Aug 2026 - Aug 2026" instead of
+    # date made the current the present role role render as "Aug 2026 - Aug 2026" instead of
     # "Aug 2026 - Present", which reads as a one-month job that already ended.
     "present": "Present",
     "date_template": "MONTH_ABBREVIATION YEAR",

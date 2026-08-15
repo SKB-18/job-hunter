@@ -25,7 +25,7 @@ def tailor() -> str:
     "HARD BAN",                         # soft-bullet ban
     "provenance label",
     "2026-01",                          # synthetic date ceiling
-    "Research Assistant",               # Penn State title lock
+    "Research Assistant",               # Employer A title lock
     "Intern",                           # Perspect title lock
     "7M+ users",                        # DISH scope anchor
     "OWNERSHIP LOCK",                   # DISH ownership
