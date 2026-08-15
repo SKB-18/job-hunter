@@ -1,0 +1,51 @@
+# Secrets. Never commit these.
+.env
+.env.local
+*.key
+*.pem
+
+# Personal data. base_profile.py ships as a placeholder template; once you fill
+# it in with your own details it holds your name, phone and history, so keep
+# your filled-in copy out of the repo.
+lumen_bridge/base_profile.local.py
+profile.txt
+candidate_profile.*
+
+# Generated resumes and their PDFs - yours, not the project's.
+resumes/
+rendercv_output/
+cover_letters/
+*.pdf
+
+# Databases: scraped postings, generated resumes, application history.
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+db/
+state/
+
+# Scrape output
+output/
+logs/
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+.turbo/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

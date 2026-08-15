@@ -1,0 +1,517 @@
+# Lumen config, wired to the Resume workspace rulebook (see ../AGENTS.md).
+#
+# Resume generation is handled by ../lumen_bridge, not by
+# src/build_all_resumes.py. YAML lands in ../resumes/ and PDFs in
+# ../rendercv_output/resumes/.
+
+azure_openai:
+  api_version: 2025-03-01-preview
+  deployment: gpt-5.3-codex
+  endpoint: https://your-resource.openai.azure.com
+ai_ranking:
+  top_n: 200
+  # 8 parallel calls tripped Azure's rate limit on ~a third of a 400-job run.
+  # 4 stays under it; the retry backoff in ai_ranker absorbs the rest.
+  workers: 4
+  min_score: 5
+filters:
+  location: United States
+  # The CEILING on what a run may scrape, not a target. The actual per-run and
+  # per-day bars are set by hand in this file; nothing in the code adjusts them.
+  max_results: 500
+  # 7 DAYS. LinkedIn's own freshness filter is derived from this, so widening it
+  # genuinely widens the search rather than just relaxing a post-hoc check on
+  # jobs that were only ever fetched one day deep. Note this applies ONLY to
+  # LinkedIn/Adzuna - board postings are never dropped for age.
+  posted_within_hours: 336
+  # Annual salary bar. A posting is kept unless the BEST figure it advertises is
+  # below this:
+  #   quotes nothing            -> KEPT (most good postings omit pay entirely;
+  #                                7,486 of 12,009 in the last scrape)
+  #   quotes "$117k - $201k"    -> KEPT, judged on the 201
+  #   quotes "$60k - $66k"      -> dropped
+  # The ceiling decides, not the floor: a wide band is usually one requisition
+  # covering several levels, and reading the bottom threw away 607 good postings
+  # in the last scrape. Hourly rates are annualised at 2080h. 0 disables it.
+  min_salary: 120000
+
+# ── Fetch budget ────────────────────────────────────────────────────
+# Board APIs (Greenhouse, Lever, Ashby, ...) return a whole company's postings
+# in one call and match titles locally, so they always use the full taxonomy.
+# LinkedIn and Adzuna cost one round trip per query, so only they are capped -
+# feeding them all ~123 taxonomy phrases is what made a run take two hours.
+fetch:
+  # Two queries per selected subcategory rather than one. At 36 the budget was
+  # exactly one query per subcategory, which sounds fair but is not:
+  # software_engineering has 9 subcategories and security has 3, so the SWE
+  # side got nine bites and privacy got one. 80 lets the narrow disciplines
+  # reach their second and third phrasings.
+  linkedin_max_queries: 80
+  workers: 8                 # parallel HTTP requests
+  apify_urls_per_run: 12     # search URLs bundled into a single actor run
+
+  # ── Apify credit control ──────────────────────────────────────────
+  # The 2026-08-12 run fetched 5,027 postings and threw away 2,474 of them as
+  # too senior - 49% of the bill, spent on jobs that could never be applied to.
+  # That is what exhausted a month of free plan in two runs.
+  #
+  # LinkedIn's own experience-level facet does that filtering server-side, for
+  # free, before anything is returned:
+  #   1 Internship  2 Entry level  3 Associate
+  #   4 Mid-Senior  5 Director     6 Executive
+  # Levels 4-6 are not reachable at two years, so excluding them costs no
+  # applicable job. If a run ever looks like it is missing reachable roles,
+  # add 4 here first - it roughly doubles the cost.
+  linkedin_experience_levels: [1, 2, 3]
+
+  # Hard ceiling on paid LinkedIn results per run, whatever the keyword count.
+  # Without it, cost = queries x per_url, so growing the keyword list silently
+  # grew the bill: 152 queries could never ask for fewer than 3,800 results
+  # because the per-query floor is 25.
+  #
+  # Sized against the real plan, checked 2026-08-13:
+  #   free plan          $5.00 per cycle (13 Aug -> 12 Sep), currently $0 used
+  #   actor charges      $0.002 per result on FREE from 14 Aug (was $0.001)
+  #   => the WHOLE MONTH is 2,500 results.
+  # 600 per run leaves room for roughly four runs a month at $1.20 each. The
+  # fetcher also refuses to spend more than half the remaining balance on any
+  # single run, so one run can never leave the rest of the month with nothing.
+  #
+  # This is the paid path only. Greenhouse and the other board APIs are free and
+  # returned 2,744 postings on their own, and LinkedIn's public guest endpoint
+  # is also free - Apify is a supplement to those, not the main source.
+  # Raised 100 -> 250 on 2026-08-14 at the user's explicit instruction. This is
+  # a CEILING, not a target: a run that finds fewer non-duplicate postings buys
+  # fewer, which is the normal outcome once the free boards and the free guest
+  # endpoint have already covered a query.
+  #
+  # Cost at $0.002 per result: 250 = $0.50 per run.
+  #
+  # LinkedIn is the ONLY metered source; a run may never buy more than this
+  # without being asked for explicitly.
+  linkedin_result_budget: 250
+
+  # Above this many NEW LinkedIn postings in a day, the fetcher stops and asks
+  # rather than deciding for itself. "New" excludes everything already in the
+  # jobs table, so a busy day of re-listings cannot trigger it.
+  linkedin_daily_ceiling: 250
+
+  # The paid path is narrower than the free one on purpose. Spreading 600
+  # results over all 152 queries buys 3 each, and LinkedIn returns
+  # most-relevant first, so that is the same obvious handful per phrasing with
+  # no depth anywhere. 60 queries x 10 results is a real sample. The free guest
+  # endpoint still runs the full 152, so no discipline loses coverage.
+  linkedin_paid_max_queries: 60
+
+# ── What kinds of jobs to pull ──────────────────────────────────────
+# Categories are defined in job_categories.yaml. Selecting a CATEGORY pulls
+# every SUBCATEGORY under it, and the same taxonomy drives both the search
+# queries sent to job boards and the title filter, so a selection here takes
+# effect end to end.
+#
+# Available categories:
+#   software_engineering  general_swe, backend, frontend, fullstack, mobile,
+#                         systems, qa_testing
+#   ai_ml                 ml_engineering, ai_engineering, llm_genai, ml_infra,
+#                         research, computer_vision
+#   data                  data_engineering, data_science, data_analytics, database
+#   infrastructure        devops_sre, cloud, platform, networking
+#   security              security_engineering, detection_response, privacy
+#   product_specialist    forward_deployed, support_engineering
+#
+# Leave both lists empty to pull every category.
+job_categories:
+- software_engineering
+- ai_ml
+- data
+- infrastructure
+- security
+- product_specialist
+job_subcategories: []
+extra_title_keywords: []
+keywords:
+  # Hand-written search queries, added on top of the taxonomy's and never
+  # capped away by linkedin_max_queries - they are explicit intent.
+  #
+  # They exist to reach employers no board API we call can see: Google, Meta,
+  # Apple, Netflix, Uber and the banks are on no Greenhouse/Lever/Ashby board,
+  # so a 519-job database held 3 Google, 2 Meta and zero Apple. LinkedIn
+  # carries them, but only if asked by name.
+  #
+  # BALANCE MATTERS HERE. An earlier version was 29 entries all reading
+  # "software engineer <company>", and because these are uncapped they
+  # dominated the LinkedIn haul: the stored jobs came out 42.9% generic SWE
+  # and 1.2% privacy. Roles are varied deliberately, so naming a company
+  # widens coverage instead of narrowing it to one discipline.
+- software engineer Meta
+- software engineer Google
+- software engineer Apple
+- software engineer Netflix
+- software engineer Uber
+- software engineer OpenAI
+- new grad software engineer Meta
+- new grad software engineer Google
+- new grad software engineer Apple
+- university graduate software engineer Google
+- machine learning engineer Meta
+- machine learning engineer Google
+- machine learning engineer NVIDIA
+- machine learning engineer OpenAI
+- machine learning engineer Netflix
+- applied scientist Amazon
+- research engineer Anthropic
+- AI engineer Microsoft
+- deep learning engineer NVIDIA
+- LLM engineer
+- privacy engineer
+- privacy engineer Google
+- privacy engineer Meta
+- privacy software engineer Apple
+- data privacy engineer
+- privacy infrastructure engineer
+- security engineer Google
+- security engineer Meta
+- security engineer Netflix
+- product security engineer
+- application security engineer
+- detection and response engineer
+- cloud security engineer
+- data engineer Meta
+- data engineer Google
+- data engineer Netflix
+- analytics engineer
+- data platform engineer
+- data quality engineer
+- site reliability engineer Google
+- site reliability engineer Meta
+- infrastructure engineer Uber
+- platform engineer Airbnb
+- cloud infrastructure engineer
+- performance engineer
+- software engineer Goldman Sachs
+- software engineer JPMorgan Chase
+- software engineer Morgan Stanley
+- software engineer Capital One
+- software engineer Visa
+- software engineer Mastercard
+- software engineer American Express
+- software engineer Bloomberg
+- quantitative developer Jane Street
+- software engineer Two Sigma
+- software engineer Citadel
+- data engineer Goldman Sachs
+- machine learning engineer JPMorgan Chase
+
+
+  # -- role families the taxonomy never asked about, found by mining the two
+  # locked Apple resumes (SWE + AI/ML) for tools the candidate can evidence.
+  # The mining surfaced 115 unsearched terms; these are the ones that name a
+  # real ROLE FAMILY rather than a library, hand-picked because the raw
+  # extraction also yields prose fragments and cannot be trusted wholesale.
+- on-device machine learning engineer
+- edge AI engineer
+- CUDA engineer
+- GPU software engineer
+- inference optimization engineer
+- speech recognition engineer
+- audio machine learning engineer
+- multimodal machine learning engineer
+- differential privacy engineer
+- accessibility engineer
+- distributed systems engineer new grad
+- streaming data engineer
+- observability engineer
+- developer tools engineer
+- API platform engineer
+
+greenhouse_companies:
+# Moved here from a dead Greenhouse slug (verified 2026-08-13).
+- togetherai   # ~57
+
+- anthropic
+- databricks
+- vercel
+- figma
+- discord
+- stripe
+- brex
+- airbnb
+- lyft
+- twilio
+- datadog
+- elastic
+- mongodb
+- cloudflare
+- pagerduty
+- okta
+- reddit
+- pinterest
+- dropbox
+- intercom
+- amplitude
+- mixpanel
+- airtable
+- webflow
+- clickhouse
+- gitlab
+- spacex
+- waymo
+
+# Newly verified Greenhouse boards, appended to the 69 already here.
+- nebius
+- toast
+- verkada
+- coreweave
+- samsara
+- oscar
+- braze
+- roblox
+- scaleai
+- fivetran
+- affirm
+- coinbase
+- riotgames
+- epicgames
+- flexport
+- klaviyo
+- grafanalabs
+- asana
+- robinhood
+- instacart
+- nuro
+- oura
+- justworks
+- gusto
+- chainguard
+- fireblocks
+- duolingo
+- twitch
+- newrelic
+- carta
+- sofi
+- chime
+- mercury
+- tailscale
+- zocdoc
+- peloton
+- fastly
+- marqeta
+- singlestore
+- gemini
+- neo4j
+- attentive
+- komodohealth
+- project44
+- betterment
+- cockroachlabs
+- iterable
+- coursera
+- cultureamp
+- greenhouse
+- honeycomb
+- starburst
+- upgrade
+- dashlane
+- typeface
+- udemy
+- calendly
+- buildkite
+- motive
+- planetscale
+- lattice
+- circleci
+
+# ── Free career-portal boards (verified 2026-08-13) ─────────────────
+# LinkedIn is the ONLY metered source. Every board below is a public JSON API
+# with no key, no quota and no cost, so a company reachable here never needs
+# LinkedIn credit spent on it again.
+#
+# Six of these seven fetchers already existed in the code and were configured
+# with an EMPTY list, so they had never fetched anything at all.
+# diag/discover_boards.py probed ~190 employers against every board and found
+# 181 live boards carrying 18,397 raw postings between them.
+#
+# Every slug was VERIFIED by a live call, never guessed. Companies migrate
+# between boards - OpenAI, Ramp, Sierra, Harvey and Cursor all left Greenhouse
+# for Ashby - which is why each is probed against all of them.
+#
+# THE COUNTS ARE RAW BOARD TOTALS, before any of our filters. The 2-year
+# experience bar, salary floor, US-only, sponsorship and title checks all still
+# apply on top and historically remove most of it, so 18,397 reachable is not
+# 18,397 applicable.
+#
+# Re-run diag/discover_boards.py to re-verify or to test new candidates.
+ashby_companies:
+- openai
+- snowflake
+- harvey
+- crusoe
+- elevenlabs
+- saronic
+- sierra
+- whoop
+- clickhouse
+- cohere
+- ramp
+- decagon
+- notion
+- cerebras
+- cursor
+- skydio
+- plaid
+- perplexity
+- vanta
+- mercor
+- cognition
+- baseten
+- clickup
+- suno
+- 1password
+- fireworks
+- docker
+- supabase
+- drata
+- writer
+- benchling
+- sentry
+- abridge
+- miro
+- render
+- linear
+- modal
+- amplitude
+- confluent
+- iterable
+- strava
+- redis
+- secureframe
+- semgrep
+- anyscale
+- insitro
+- character
+- posthog
+- acorns
+- zapier
+- airbyte
+- dave
+- browserbase
+- moderntreasury
+- reka
+- neon
+- unit
+
+lever_companies:
+- spotify
+- gopuff
+- shieldai
+- palantir
+- zoox
+- matchgroup
+- anchorage
+- outreach
+- angellist
+- wealthfront
+- jumpcloud
+- secureframe
+- neon
+- olo
+
+smartrecruiters_companies:
+- Canva
+- Together
+- Palantir
+- Gong
+- Justworks
+# Verified live 2026-08-13 by probing the postings API; the count is what each
+# board returned. Slugs are case-sensitive and are NOT the company's domain
+# name, which is why guessing them fails - 32 plausible names returned nothing.
+- BoschGroup      # 4,809 postings
+- Experian        #   497
+- Wise            #   430
+- Sportradar      #    61
+
+workable_companies:
+- huggingface
+
+bamboohr_companies:
+- rippling
+- robinhood
+
+# Workday hosts most large enterprises and banks - exactly the segment LinkedIn
+# is currently being paid to cover - but it needs a per-employer tenant host
+# (company.wd1.myworkdayjobs.com/TenantName), not a bare slug, so each has to be
+# read off that employer's careers page before it can be listed.
+# Left empty deliberately: a guessed tenant silently returns nothing.
+workday_companies:
+# Verified 2026-08-13 against the live boards. 28 portals, ~49,800 raw
+# postings - the large-enterprise and bank segment that no other free board
+# reaches and that LinkedIn was otherwise being paid to cover.
+#
+# WHY THIS TOOK FOUR ATTEMPTS: the first three probed with urllib, which
+# validates TLS against the SYSTEM trust store. The data centres serving wd5
+# present a chain this machine cannot validate ('certificate has expired'), so
+# urllib raised URLError and the probe recorded those tenants as non-existent.
+# NVIDIA's 2,000 roles were there the whole time. `requests` ships certifi and
+# works - and src/fetch_jobs.fetch_workday already uses requests, so the
+# FETCHER was never broken, only the discovery tool.
+#
+# Site names cannot be guessed ('External_Career_Site' vs 'AccentureCareers' vs
+# 'external_experienced'); these came from web search, then each was confirmed
+# by a live call. To add one: find the company's careers URL, read
+# https://SLUG.HOST.myworkdayjobs.com/en-US/SITE/... off it, and verify.
+#
+# Counts are RAW board totals (and the API caps at 2000). Sampling NVIDIA,
+# only ~8% of postings even pass the title checks before the 2-year bar,
+# salary floor and sponsorship filters run - reachable is not applicable.
+- {slug: cvshealth, wd: wd1, site: cvs_health_careers, name: CVS Health}   # ~19128
+- {slug: micron, wd: wd1, site: External, name: Micron}   # ~2705
+- {slug: ghr, wd: wd1, site: Lateral-US, name: Goldman Sachs}   # ~2018
+- {slug: nvidia, wd: wd5, site: NVIDIAExternalCareerSite, name: NVIDIA}   # ~2000
+- {slug: accenture, wd: wd103, site: AccentureCareers, name: Accenture}   # ~2000
+- {slug: walmart, wd: wd504, site: WalmartExternal, name: Walmart}   # ~2000
+- {slug: target, wd: wd5, site: targetcareers, name: Target}   # ~2000
+- {slug: abbott, wd: wd5, site: abbottcareers, name: Abbott}   # ~2000
+- {slug: capitalone, wd: wd12, site: Capital_One, name: Capital One}   # ~1838
+- {slug: amgen, wd: wd1, site: Careers, name: Amgen}   # ~1713
+- {slug: salesforce, wd: wd12, site: External_Career_Site, name: Salesforce}   # ~1518
+- {slug: cisco, wd: wd5, site: Cisco_Careers, name: Cisco}   # ~1163
+- {slug: mastercard, wd: wd1, site: CorporateCareers, name: Mastercard}   # ~1126
+- {slug: medtronic, wd: wd1, site: MedtronicCareers, name: Medtronic}   # ~1114
+- {slug: hpe, wd: wd5, site: Jobsathpe, name: HPE}   # ~1055
+- {slug: msd, wd: wd5, site: SearchJobs, name: Merck}   # ~943
+- {slug: adobe, wd: wd5, site: external_experienced, name: Adobe}   # ~790
+- {slug: comcast, wd: wd5, site: Comcast_Careers, name: Comcast}   # ~769
+- {slug: hp, wd: wd5, site: ExternalCareerSite, name: HP}   # ~719
+- {slug: mufgub, wd: wd3, site: MUFG-Careers, name: MUFG}   # ~694
+- {slug: pfizer, wd: wd1, site: PfizerCareers, name: Pfizer}   # ~589
+- {slug: autodesk, wd: wd1, site: Ext, name: Autodesk}   # ~509
+- {slug: ebay, wd: wd5, site: apply, name: eBay}   # ~463
+- {slug: viatris, wd: wd5, site: External, name: Viatris}   # ~403
+- {slug: workday, wd: wd5, site: Workday, name: Workday}   # ~341
+- {slug: paypal, wd: wd1, site: jobs, name: PayPal}   # ~122
+# Fidelity International (slug: fil, wd3, site 001) removed 2026-08-13 - the
+# tenant stopped answering. A dead board is worse than an absent one: it returns
+# nothing while still counting as "covered", which suppresses the paid LinkedIn
+# query that was the only other way to reach that employer.
+- {slug: nasdaq, wd: wd1, site: US_External_Career_Site, name: Nasdaq}   # ~4
+- {slug: ngc, wd: wd1, site: Northrop_Grumman_External_Site, name: Northrop Grumman}   # ~3713
+- {slug: asmglobal, wd: wd1, site: careers, name: ASM Global}   # ~1982
+- {slug: carrier, wd: wd5, site: jobs, name: Carrier}   # ~1128
+- {slug: generalmotors, wd: wd5, site: Careers_GM, name: General Motors}   # ~852
+- {slug: boeing, wd: wd1, site: EXTERNAL_CAREERS, name: Boeing}   # ~756
+- {slug: broadcom, wd: wd1, site: External_Career, name: Broadcom}   # ~362
+- {slug: caa, wd: wd1, site: Careers, name: CAA}   # ~132
+- {slug: semtech, wd: wd1, site: SemtechCareers, name: Semtech}   # ~110
+- {slug: fedex, wd: wd1, site: FXE_APAC_External, name: FedEx}   # ~100
+
+# Verified 2026-08-13 by diag/discover_workday3.py. Workday needs slug + host +
+# SITE, and the site is a per-employer string that cannot be derived from the
+# company name - "External_Career_Site" for one, "AccentureCareers" for another.
+# Auto-discovery found only these two out of ~180 candidates for that reason:
+# Workday DNS is wildcarded, so a resolving host proves nothing, and the site
+# name has to be read off the employer's own careers URL.
+#
+# TO ADD ONE BY HAND: open the company's careers page, copy the URL, and read
+# it off directly -
+#   https://SLUG.HOST.myworkdayjobs.com/en-US/SITE/...
+# then re-run diag/discover_workday3.py to confirm it returns jobs.
